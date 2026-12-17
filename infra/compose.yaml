@@ -1,0 +1,62 @@
+# Local development stack (Milestone 1: db + migrate + api).
+#   docker compose -f infra/compose.yaml up -d --build
+# Secrets come from the repository's .env file (copy .env.example). Ports are bound to
+# 127.0.0.1 only, so nothing is reachable from other machines.
+
+name: atlas
+
+x-backend: &backend
+  build:
+    context: ..
+    dockerfile: infra/backend.Dockerfile
+  image: atlas-backend:dev
+  env_file: ../.env
+  environment:
+    # Inside the Compose network the database is "db" on its normal port.
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    env_file: ../.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # One-shot: applies database migrations, then exits. The api starts only if it succeeded.
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,122 @@
+# Architecture decision log
+
+Each entry records a decision, why it was made, and what it costs. Status is **Accepted** unless
+noted. A change to any of these needs a new ADR that supersedes the old one, never a silent edit.
+User-owned modules (RRF, tenant SQL, metrics) also get a "Reviewed by owner" entry here once
+reviewed.
+
+---
+
+## ADR-001: Modular monolith + one ingestion worker on a single host
+- **Decision:** one FastAPI process (API, retrieval, LangGraph) and one Python worker process,
+  sharing PostgreSQL, run with Docker Compose on one machine.
+- **Why:** the MVP scope (two demo tenants, ~2k documents, low traffic) needs nothing more. A
+  separate worker keeps slow embedding work out of request latency.
+- **Cost:** no high availability; one instance failure takes the demo down (the demo video is the
+  fallback). Scaling is future work (v0.5).
+
+## ADR-002: Embeddings with BAAI/bge-small-en-v1.5, 384-d, local CPU inference via fastembed
+- **Decision (user):** use bge-small-en-v1.5 for the whole project, including the live demo,
+  instead of Bedrock Titan Text Embeddings V2 (512-d).
+- **How:** fastembed (ONNX Runtime) wrapped in a small LangChain `Embeddings` subclass;
+  L2-normalized vectors; the BGE query instruction prefix on queries only; model revision pinned
+  and baked into the Docker image.
+- **Why:** free, offline, deterministic, no cloud account needed for retrieval. fastembed avoids
+  PyTorch, which keeps the image roughly 1–2 GB smaller, which matters on the 2 GiB t4g.small (ADR-011).
+- **Cost:** retrieval quality is likely lower than larger embedding models (to be measured, not
+  assumed). Embedding CPU load lands on our own host. Changing model, revision or dimension
+  requires a full reindex.
+
+## ADR-003: Chunks of 350–450 bge tokens, overlap 50, hard ceiling 510
+- **Decision:** token-aware `RecursiveCharacterTextSplitter` whose length function uses the bge
+  tokenizer.
+- **Why:** bge-small truncates input at 512 tokens. The reference plan's 400–600 would silently
+  drop the tail of large chunks, which then could never be retrieved by meaning.
+- **Cost:** more, smaller chunks. Truncations are counted and reported, never silent.
+
+## ADR-004: Sync SQLAlchemy 2.0 + psycopg 3, sync FastAPI endpoints
+- **Why:** simpler transactions and `FOR UPDATE SKIP LOCKED` job claiming; embedding is CPU-bound,
+  so async brings no gain; LangGraph runs parallel branches in threads, each with its own session.
+- **Cost:** throughput is bounded by the threadpool, which is fine at demo scale.
+
+## ADR-005: One organization per user; roles admin and member
+- **Why:** the demo needs exactly one active tenant per login. Demo accounts are read-only
+  members.
+- **Cost:** no multi-workspace users; a membership table is future work.
+
+## ADR-006: Exact vector search first; HNSW only after measuring
+- **Why:** exact cosine search with a tenant predicate has perfect recall at this size (~10–20k
+  chunks). HNSW combined with a filter can return fewer than top-k results.
+- **Cost:** linear scan latency, which will be measured (P50/P95) before deciding.
+
+## ADR-007: FTS with `english` config + `websearch_to_tsquery`, plus a `simple`-config match for identifiers
+- **Why:** English stemming helps prose but can break exact identifiers (CLI flags, error codes,
+  API names). The `simple` configuration matches them verbatim.
+- **Cost:** two tsvector columns/indexes. Ranking uses `ts_rank_cd`; this is not BM25.
+
+## ADR-008: Object storage interface, LocalFS in dev and S3 in prod
+- **Why:** no AWS account is needed until M8; the S3 implementation is tested with moto, and the
+  calling code is identical in both environments.
+- **Cost:** a small interface layer to maintain.
+
+## ADR-009: Generation with the Google Gemini API (supersedes Bedrock ChatBedrockConverse / Nova)
+- **Decision (user):** use a Gemini API key for generation instead of Amazon Bedrock.
+- **How:** `ChatGoogleGenerativeAI` from `langchain-google-genai`, behind a small adapter;
+  structured output `{answer, citations: [chunk_id], abstained}`; model name, temperature and
+  token limits in config (a low-cost Flash-tier model, chosen and verified at M4). Key only from
+  the `GOOGLE_API_KEY` env var. A fake chat model in all routine tests.
+- **Consequences:** Bedrock is not used anywhere. AWS is needed only for hosting (EC2, EBS, S3,
+  IAM, Budgets), so the IAM role needs no Bedrock permissions and the Mumbai Bedrock availability
+  check is gone. The demo and README disclose that generation uses Gemini, not Bedrock.
+- **Risks:** free-tier rate limits (benchmarks need throttling and retry/backoff); on the free tier
+  Google may use prompts and responses to improve its products. That is acceptable here only
+  because the corpus is public data; no private data is ever sent. Only the caller's own-tenant
+  chunks are sent. Model names and pricing change, so they are verified at M4 rather than assumed.
+
+## ADR-010: uv + Python 3.12 in Docker; images built for ARM64
+- **Why:** Python 3.14 (installed locally) is too new for some wheels (onnxruntime, PyMuPDF). uv
+  pins both the interpreter and the lockfile. The t4g target is ARM64, so images must be built
+  multi-arch (buildx) or on the host.
+- **Cost:** cross-arch builds are slower; arm64 wheel availability is checked during M1.
+
+## ADR-011: Host on the AWS Free plan only (supersedes the t4g.medium sizing in MVP_PLAN §6)
+- **Decision (user):** everything must stay on the AWS **Free plan** (new-account model since
+  15 July 2025: $100 signup credit + up to $100 more from console activities). The account must
+  never be upgraded to the Paid plan for this project.
+- **What the Free plan means (official AWS pages, read 17 Dec 2026):**
+  - No real charges on the Free plan; usage beyond always-free limits is deducted from credits.
+  - The plan ends after **6 months or when credits run out, whichever comes first**. The account
+    is then suspended, data is kept 90 days, then deleted unless upgraded. **The live demo can
+    exist at most 6 months after account creation**; the demo video is the long-term fallback.
+  - Free-plan EC2 types: t3.micro, t3.small, **t4g.micro, t4g.small**, c7i-flex.large,
+    m7i-flex.large. **t4g.medium (the reference plan's choice) is not eligible.**
+  - Actions that silently upgrade to Paid: joining AWS Organizations, Control Tower, Partner
+    Network. Savings Plans/Reserved Instances/some Marketplace offers are blocked.
+- **Choice:** **t4g.small** (ARM64, 2 vCPU, 2 GiB RAM), CPU credits set to **standard** (t4g
+  defaults to *unlimited*, which bills surplus CPU), **16 GB gp3** EBS, one Elastic IP, private S3
+  bucket, Budgets. Region **ap-south-1** (Mumbai), subject to an availability check.
+- **Rough monthly credit burn** (us-east-1 list prices as a proxy; Mumbai to be checked in the
+  pricing calculator before launch): t4g.small ≈ $12.3 + gp3 16 GB ≈ $1.3 + public IPv4 ≈ $3.7
+  + S3/transfer ≈ cents → **≈ $17–18/month**, so $100 covers ~5 months. Not a verified quote.
+- **Consequences:**
+  - **2 GiB RAM** for Postgres + api + worker + Caddy: Postgres tuned small, uvicorn single
+    process, the worker loads the bge model lazily only while a job runs, 2 GB swap file.
+  - Nothing is built on the instance: arm64 images are built locally (buildx) and copied with
+    `docker save | ssh docker load` (no ECR). The corpus is indexed locally and restored with
+    `pg_dump`/`pg_restore`. The frontend is built locally.
+  - No Route 53 hosted zone or paid domain: a free DNS name (e.g. DuckDNS) pointing at the
+    Elastic IP, with Caddy + Let's Encrypt for HTTPS.
+  - No CloudWatch Logs agent (log ingestion costs credits); basic EC2 metrics + `docker logs`.
+  - Budgets must be set to track cost **before credits** (otherwise net cost is $0 and alerts
+    never fire).
+  - EC2 is launched as late as possible (M8) to save credits, but the 6-month clock runs from
+    account creation regardless.
+- **Alternatives considered (17 Dec 2026):** Oracle Cloud Always Free (forever free, ~12 GB ARM,
+  but idle-reclamation, capacity and account-ban risks, and not AWS); Azure for Students (12
+  months); GCP e2-micro (1 GB, too small); HF Spaces + Neon (free-tier restrictions reported,
+  splits the architecture). **User chose AWS.** The stack stays provider-agnostic (Compose,
+  S3-compatible storage, pg_dump backups), so moving to another host when the Free plan ends is a
+  re-deploy, not a rewrite. That move is a future option, not a commitment.
+- **Fallback if 2 GiB proves too small:** run the worker inside the api process in prod (one model
+  copy) before considering any larger instance. Larger free-eligible types (c7i-flex.large,
+  m7i-flex.large) burn credits several times faster.

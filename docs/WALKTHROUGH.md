@@ -15,6 +15,8 @@ the code changes; when they disagree, the code wins and this file gets fixed.
 - [M3: Retrieval](#m3-retrieval): keyword, semantic, hybrid (RRF), `POST /retrieve`
 - [M4: Query graph](#m4-query-graph-citations-abstention): LangGraph workflow, evidence policy,
   citations, prompt-injection defence, `POST /search`
+- [M5: Security and reliability](#m5-security-and-reliability): access matrix, quotas,
+  signed source links, delete, limits
 
 ---
 
@@ -904,3 +906,108 @@ would abstain on. The test split is never loaded. Results: `evaluation/results/`
 - What exactly stops a document from closing its `<source>` block?
 - Why does each retrieval branch open its own session?
 - What does a valid citation *not* prove?
+
+---
+
+## M5: Security and reliability
+
+### What a request now passes through
+
+```
+request
+ ├─ MaxBodySizeMiddleware   Content-Length > 10 MB (upload) / 64 KB (anything else) → 413, unread
+ ├─ authentication          CurrentTenant / AdminTenant (token + DB user) → 401 / 403
+ ├─ quota (query routes)    one atomic upsert per check → 429 + Retry-After
+ ├─ tenant-scoped lookup    organization_id from the token, in SQL → 404 if not yours
+ └─ work                    every SQL statement limited by statement_timeout (30 s)
+```
+
+### `backend/services/quotas.py`: counting requests (review this)
+
+```sql
+INSERT INTO usage_counters (scope, window_start, count)
+VALUES (:scope, :window_start, 1)
+ON CONFLICT (scope, window_start) DO UPDATE SET count = usage_counters.count + 1
+RETURNING count
+```
+
+- `scope` says what is counted (`search:user:<id>`, `search:global`, `retrieve:user:<id>`);
+  `window_start` is the start of the current minute or UTC day (`window_start()` rounds the Unix
+  time down to a multiple of the window).
+- The first request of a window inserts `count = 1`; every later one hits the primary-key
+  conflict and adds 1. Postgres locks that row during the update, so two simultaneous requests
+  can't both read 5 and both write 6: the parallel-threads test counts exactly 200 of 200.
+- `RETURNING count` gives this request's position in the window: allowed while `count <= limit`.
+  Denied requests are counted as well, so retrying doesn't help.
+- When `count == 1` (a new window just started) old rows (> 2 days) are deleted, using the
+  `window_start` index. That keeps the table small without a separate cleanup job.
+- `enforce()` checks per-user first, then global, and stops at the first denial, so a user who
+  is over their own limit doesn't use up the global quota. It commits, so the count is durable
+  (and survives restarts, as the live check showed).
+
+`backend/api/quotas.py` wraps this as FastAPI dependencies. `search_quota` (30 per user per day,
+300 global per day) and `retrieve_quota` (30 per user per minute) both depend on `CurrentTenant`,
+so authentication runs first: anonymous requests consume nothing.
+
+**Complexity:** one indexed upsert per check (two for `/search`).
+
+### `backend/api/documents.py`: one document
+- `GET /documents/{id}`: `get_document(db, tenant, id)` (`WHERE organization_id = :org AND
+  id = :id`), then chunk count and latest job, both also filtered by organization. Not yours →
+  `None` → 404.
+- `GET /documents/{id}/source`: same lookup, then a link valid for 5 minutes. S3 presigns one
+  (a local computation, no request to S3). Local disk can't, so the API builds
+  `/documents/{id}/source/file?user=…&org=…&expires=…&sig=…`.
+- `GET /documents/{id}/source/file`: no bearer token (a browser opens it directly), so the
+  signature is the credential. In order: verify the HMAC and expiry; check the signed user still
+  exists **in the signed organization**; look the document up scoped to that organization; read
+  the file. Every failure is the same 404. Response headers: `nosniff`, `CSP: sandbox`,
+  `no-store`, `no-referrer`; HTML is always `attachment`.
+- `DELETE /documents/{id}` (admin): one `DELETE ... WHERE organization_id = :org AND id = :id`
+  (chunks and jobs cascade), commit, then `storage.delete_prefix("<org>/<doc>/")` removes every
+  stored version. If file removal fails, the delete still stands and the orphan is logged.
+
+### `backend/api/source_links.py`: signing (review this)
+`sign()` = HMAC-SHA256 over `"user|org|document|expires"` with a key derived from the JWT secret
+*for this purpose only* (`HMAC(jwt_secret, "atlas/source-link/v1")`), so a link signature can
+never be confused with a token signature. `verify()` rejects expired links first, then compares
+with `hmac.compare_digest`, which takes the same time whether the first or last character
+differs, so an attacker can't guess a signature byte by byte from response times.
+
+### `backend/ingestion/storage.py` additions
+`delete_prefix(prefix)` (local: remove the folder; S3: list and batch-delete) and
+`signed_url(...)` (S3: presign; local and the test fake: `None`).
+
+### Limits and timeouts
+- `MaxBodySizeMiddleware` now has two limits: `POST /documents` keeps the upload limit, every
+  other route gets `max_json_body_bytes` (64 KB). A query is at most 1,000 characters, so a large
+  body is never legitimate.
+- `session.py` sets `statement_timeout` on every connection.
+
+### The route matrix: `tests/test_route_matrix.py`
+- `ROUTES` maps each `(method, path)` to its access rule (`public`, `member`, `admin`,
+  `signed_link`), whether it takes a tenant-owned ID, and how to call it.
+- `test_every_route_is_in_the_matrix` compares `ROUTES` with what the app really serves (via
+  `iter_route_contexts`; `app.routes` hides included routers in this FastAPI version and would
+  find nothing). A new endpoint without an entry fails this test, and an entry automatically
+  runs through every check: bad tokens, roles, owner success, other tenant, guessed IDs.
+- `tests/helpers/tenants.py` builds two committed tenants with an admin, a member, a canary
+  document (stored file and chunk) and a job each.
+
+### Tests (54 new, 248 in total)
+- `test_route_matrix.py` (34): the matrix above, canaries in 3 modes × 2 query routes, signed
+  link tampering.
+- `test_documents_api.py` (10): details, download headers, HTML as attachment, expired link,
+  deleted user, wrong secret, S3 presigning (moto), delete side effects, file-removal failure,
+  delete during indexing.
+- `test_quotas.py` (10): window alignment, limit and reset, first-denial order, cleanup,
+  concurrency, 429 + `Retry-After` per user and global, anonymous requests don't count, 64 KB
+  body limit.
+
+**Questions to be able to answer:**
+- Why does the upsert count correctly when two requests arrive at the same moment?
+- Why is the per-user quota checked before the global one?
+- How does the download route know the organization without a token, and why is that safe?
+- Why is uploaded HTML never shown inline?
+- A member gets 403 on `DELETE` for another tenant's document. Why doesn't that leak anything?
+- What would happen to a route added without a `ROUTES` entry?

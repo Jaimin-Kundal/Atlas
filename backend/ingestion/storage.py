@@ -15,6 +15,7 @@ from backend.config import Settings
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
+    from mypy_boto3_s3.type_defs import ObjectIdentifierTypeDef
 
 
 class StorageError(Exception):
@@ -25,6 +26,18 @@ class ObjectStorage(Protocol):
     def put(self, key: str, data: bytes, content_type: str) -> None: ...
     def get(self, key: str) -> bytes: ...
     def delete(self, key: str) -> None: ...
+    def delete_prefix(self, prefix: str) -> int: ...
+    def signed_url(
+        self, key: str, *, expires_in: int, content_type: str, disposition: str
+    ) -> str | None:
+        """A time-limited direct download URL, or None if the backend can't sign one
+        (local disk: the API then signs its own download link)."""
+        ...
+
+
+def document_prefix(organization_id: uuid.UUID, document_id: uuid.UUID) -> str:
+    """Every stored version of one document lives under this prefix."""
+    return f"{organization_id}/{document_id}/"
 
 
 def object_key(organization_id: uuid.UUID, document_id: uuid.UUID, sha256: str, ext: str) -> str:
@@ -63,6 +76,23 @@ class LocalStorage:
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
 
+    def delete_prefix(self, prefix: str) -> int:
+        folder = self._path(prefix.rstrip("/"))
+        if not folder.is_dir():
+            return 0
+        files = [f for f in folder.rglob("*") if f.is_file()]
+        for f in files:
+            f.unlink()
+        for d in sorted((d for d in folder.rglob("*") if d.is_dir()), reverse=True):
+            d.rmdir()
+        folder.rmdir()
+        return len(files)
+
+    def signed_url(
+        self, key: str, *, expires_in: int, content_type: str, disposition: str
+    ) -> str | None:
+        return None  # files on local disk have no URL of their own
+
 
 class S3Storage:
     def __init__(self, bucket: str, client: "S3Client") -> None:
@@ -86,6 +116,33 @@ class S3Storage:
 
     def delete(self, key: str) -> None:
         self._client.delete_object(Bucket=self._bucket, Key=key)
+
+    def delete_prefix(self, prefix: str) -> int:
+        deleted = 0
+        paginator = self._client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=self._bucket, Prefix=prefix):
+            keys: list[ObjectIdentifierTypeDef] = [
+                {"Key": obj["Key"]} for obj in page.get("Contents", [])
+            ]
+            if keys:
+                self._client.delete_objects(Bucket=self._bucket, Delete={"Objects": keys})
+                deleted += len(keys)
+        return deleted
+
+    def signed_url(
+        self, key: str, *, expires_in: int, content_type: str, disposition: str
+    ) -> str | None:
+        # Presigning is a local computation with the instance credentials: no request to S3.
+        return self._client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self._bucket,
+                "Key": key,
+                "ResponseContentType": content_type,
+                "ResponseContentDisposition": disposition,
+            },
+            ExpiresIn=expires_in,
+        )
 
 
 def make_storage(settings: Settings) -> ObjectStorage:

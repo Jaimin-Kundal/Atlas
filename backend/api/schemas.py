@@ -167,3 +167,18 @@ class SearchResponse(BaseModel):
     model: str | None = Field(description="None when the model was not called")
     usage: TokenUsage | None
     timings: dict[str, float] = Field(description="Milliseconds per stage that ran, plus total_ms")
+
+
+# ---------- M5: document details, source links ----------
+
+
+class DocumentDetailOut(DocumentOut):
+    chunk_count: int
+    latest_job: JobOut | None
+    source_metadata: dict[str, object]
+
+
+class SourceLinkOut(BaseModel):
+    url: str = Field(description="Time-limited link to the stored original (S3 or API-signed)")
+    expires_in: int = Field(description="Seconds until the link stops working")
+    original_url: str | None = Field(description="Public page the document came from, if any")

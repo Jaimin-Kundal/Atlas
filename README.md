@@ -4,10 +4,11 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 4 (answers).** Login, tenant-scoped data model, admin uploads, dataset
-> import, the indexing worker, retrieval (keyword FTS, exact vector search, hybrid RRF) via
-> `POST /retrieve`, and cited answers or explicit abstentions via `POST /search` (a LangGraph
-> workflow over Gemini, smoke-tested with one real call) work. The UI is not built yet. See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
+> **Status: Milestone 5 (security).** Login, tenant-scoped data model, admin uploads and
+> deletes, signed source links, dataset import, the indexing worker, retrieval (keyword FTS,
+> exact vector search, hybrid RRF) via `POST /retrieve`, cited answers or explicit abstentions
+> via `POST /search` (LangGraph over Gemini), per-user and global quotas, and a tested access
+> matrix for every route work. The UI is not built yet. See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
 
@@ -41,7 +42,7 @@ uv run python -m scripts.reindex --org ibm-demo        # after a chunking or mod
 Re-importing unchanged documents creates nothing (content-hash dedup). Admins can also upload
 PDF, TXT, Markdown or HTML files (10 MB limit) with `POST /documents` and poll `GET /jobs/{id}`.
 
-## Search (no LLM yet)
+## Search without an LLM
 
 ```bash
 TOKEN=...   # access_token from POST /auth/login
@@ -53,6 +54,20 @@ curl -s http://127.0.0.1:8000/retrieve -H "Authorization: Bearer $TOKEN" \
 `method` is `keyword` (PostgreSQL full-text search, not BM25), `semantic` (bge-small + pgvector,
 exact cosine) or `hybrid` (Reciprocal Rank Fusion of both). Each result has its source, page or
 section, an excerpt, its rank in each list, and measured per-stage timings.
+
+## API
+
+| Route | Who | Notes |
+|---|---|---|
+| `POST /auth/login` | anyone | returns a short-lived bearer token |
+| `GET /documents`, `GET /documents/{id}` | members | own workspace only |
+| `POST /documents`, `DELETE /documents/{id}` | admins | PDF/TXT/MD/HTML, 10 MB |
+| `GET /documents/{id}/source` | members | a 5-minute signed link to the stored original |
+| `GET /jobs/{id}` | members | ingestion status |
+| `POST /retrieve` | members | ranked passages, no LLM; 30 per user per minute |
+| `POST /search` | members | cited answer or abstention; 30 per user and 300 in total per day |
+
+Another workspace's IDs always answer 404. Over-quota requests get 429 with `Retry-After`.
 
 ## Answers (Gemini)
 

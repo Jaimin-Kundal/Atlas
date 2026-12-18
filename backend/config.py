@@ -74,6 +74,16 @@ class Settings(BaseSettings):
     # (scripts/calibrate_evidence.py, ADR-018). Provisional: recalibrate on the full corpus (M6).
     evidence_min_similarity: float = Field(default=0.65, ge=-1.0, le=1.0)
 
+    # Quotas (M5, ADR-020). Fixed windows stored in Postgres; 429 + Retry-After when exceeded.
+    search_quota_per_user_per_day: int = Field(default=30, ge=1)
+    search_quota_global_per_day: int = Field(default=300, ge=1)  # protects the Gemini quota
+    retrieve_quota_per_user_per_minute: int = Field(default=30, ge=1)
+
+    # Request limits and timeouts (M5).
+    max_json_body_bytes: int = Field(default=64 * 1024, ge=1024)  # every non-upload request
+    db_statement_timeout_ms: int = Field(default=30_000, ge=100)  # any single SQL statement
+    source_url_ttl_seconds: int = Field(default=300, ge=10, le=3600)  # signed source links
+
     def database_url(self, database: str | None = None) -> URL:
         """SQLAlchemy URL for the app database, or for another database on the same server."""
         return URL.create(

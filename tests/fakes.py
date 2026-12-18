@@ -79,6 +79,17 @@ class MemoryStorage:
     def delete(self, key: str) -> None:
         self.objects.pop(key, None)
 
+    def delete_prefix(self, prefix: str) -> int:
+        doomed = [k for k in self.objects if k.startswith(prefix)]
+        for k in doomed:
+            del self.objects[k]
+        return len(doomed)
+
+    def signed_url(
+        self, key: str, *, expires_in: int, content_type: str, disposition: str
+    ) -> str | None:
+        return None  # behaves like local disk
+
 
 class ScriptedChatModel(BaseChatModel):
     """Fake chat model: replies with scripted strings (or raises), records every prompt.

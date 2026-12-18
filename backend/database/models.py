@@ -188,3 +188,21 @@ class IngestionJob(TimestampMixin, Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class UsageCounter(Base):
+    """Fixed-window request counters for quotas (M5, ADR-020).
+
+    Not tenant content: `scope` names what is counted, e.g. "search:user:<uuid>" or
+    "search:global". One row per scope per window; the quota code increments it atomically.
+    """
+
+    __tablename__ = "usage_counters"
+    __table_args__ = (
+        CheckConstraint("count >= 0", name="ck_usage_counters_count"),
+        Index("ix_usage_counters_window_start", "window_start"),  # for deleting old windows
+    )
+
+    scope: Mapped[str] = mapped_column(Text, primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, nullable=False)

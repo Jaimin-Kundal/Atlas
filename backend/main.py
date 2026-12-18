@@ -11,7 +11,12 @@ from backend.rag.llm import GenerationNotConfiguredError
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Atlas", version="0.1.0")
-    app.add_middleware(MaxBodySizeMiddleware, max_bytes=get_settings().max_upload_bytes)
+    settings = get_settings()
+    app.add_middleware(
+        MaxBodySizeMiddleware,
+        max_bytes=settings.max_upload_bytes,
+        max_other_bytes=settings.max_json_body_bytes,
+    )
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(documents.router)

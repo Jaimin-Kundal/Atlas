@@ -12,7 +12,7 @@ from backend.config import Settings
 from backend.database.models import Base
 from tests.conftest import alembic_config, drop_database, recreate_database
 
-TABLES = {"organizations", "users", "documents", "chunks", "ingestion_jobs"}
+TABLES = {"organizations", "users", "documents", "chunks", "ingestion_jobs", "usage_counters"}
 
 
 @pytest.fixture

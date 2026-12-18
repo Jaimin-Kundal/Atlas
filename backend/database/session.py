@@ -15,7 +15,14 @@ def get_engine() -> Engine:
 
     pool_pre_ping replaces connections that died, e.g. after a database restart.
     """
-    return create_engine(get_settings().database_url(), pool_pre_ping=True)
+    settings = get_settings()
+    return create_engine(
+        settings.database_url(),
+        pool_pre_ping=True,
+        # No single statement may run longer than this (M5): a runaway query fails instead of
+        # holding a connection and locks indefinitely.
+        connect_args={"options": f"-c statement_timeout={settings.db_statement_timeout_ms}"},
+    )
 
 
 @lru_cache

@@ -170,7 +170,7 @@ def committed_sessions(test_engine: Engine) -> Iterator[sessionmaker[Session]]:
     """
     yield sessionmaker(bind=test_engine, expire_on_commit=False)
     with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE organizations CASCADE"))
+        conn.execute(text("TRUNCATE organizations, usage_counters CASCADE"))
 
 
 # ---------- M3: retrieval fixtures ----------

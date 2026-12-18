@@ -7,6 +7,7 @@ from langchain_core.embeddings import Embeddings
 from sqlalchemy.orm import Session
 
 from backend.api.deps import get_query_embedder, get_query_token_counter
+from backend.api.quotas import retrieve_quota
 from backend.api.schemas import (
     RetrievalTimings,
     RetrievedChunkOut,
@@ -41,6 +42,7 @@ def make_excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
 def retrieve_chunks(
     body: RetrieveRequest,
     tenant: CurrentTenant,  # the only source of the organization: verified token + DB user
+    _quota: Annotated[None, Depends(retrieve_quota)],  # after auth, before any work
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
     embedder: Annotated[Embeddings, Depends(get_query_embedder)],

@@ -12,17 +12,29 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 MULTIPART_OVERHEAD = 64 * 1024  # headers and form fields around the file itself
 
 
+UPLOAD_ROUTE = ("POST", "/documents")
+
+
 class MaxBodySizeMiddleware:
-    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+    """`max_bytes` applies to uploads (POST /documents); every other request gets the much
+    smaller `max_other_bytes` (M5): JSON queries are tiny, so a huge body is never legitimate."""
+
+    def __init__(self, app: ASGIApp, *, max_bytes: int, max_other_bytes: int | None = None) -> None:
         self.app = app
-        self.max_bytes = max_bytes + MULTIPART_OVERHEAD
+        self.max_upload_bytes = max_bytes + MULTIPART_OVERHEAD
+        self.max_other_bytes = max_other_bytes or self.max_upload_bytes
+
+    def _limit(self, scope: Scope) -> int:
+        route = (scope.get("method"), scope.get("path", "").rstrip("/") or "/")
+        return self.max_upload_bytes if route == UPLOAD_ROUTE else self.max_other_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
+            limit = self._limit(scope)
             for name, value in scope["headers"]:
                 if name == b"content-length":
                     try:
-                        too_big = int(value) > self.max_bytes
+                        too_big = int(value) > limit
                     except ValueError:
                         too_big = True
                     if too_big:

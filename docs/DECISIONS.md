@@ -230,3 +230,39 @@ reviewed.
 - **Graph shape:** LangGraph `StateGraph` with separate `keyword_hits` / `semantic_hits` fields,
   parallel branches for hybrid with a fan-in, one DB session per branch, compiled once per
   process, no checkpointer (no state survives a request).
+
+## ADR-020: Quotas in Postgres, request size limits, statement timeout (M5)
+- **Decision (user):** fixed-window counters in a `usage_counters` table (migration 0002), not
+  in process memory and not Redis (out of scope). One atomic `INSERT ... ON CONFLICT DO UPDATE
+  ... RETURNING count` per check; tested exact under 8 parallel threads.
+- **Limits (user, "demo-safe"):** `/search` 30 per user per day and 300 global per day (the
+  global one caps Gemini usage); `/retrieve` 30 per user per minute. All configurable. 429 with
+  `Retry-After`. The per-user check runs first, so a user over their own limit never spends the
+  global quota. Denied requests are counted too.
+- **Order:** authentication, then quota, then any work: anonymous requests consume nothing, and a
+  denied search never reaches the model (tested).
+- **Known edges:** windows are aligned to UTC, so a burst across a window boundary can briefly
+  reach 2x the limit. Requests with an invalid body still count (FastAPI runs dependencies
+  before reporting body errors).
+- **Request size:** uploads keep 10 MB; every other request is limited to 64 KB by
+  `Content-Length`, rejected before the body is read (413).
+- **Timeouts:** Postgres `statement_timeout` 30 s on every connection; Gemini 30 s with 2
+  retries (ADR-017). Request timeouts at the proxy come with Caddy (M8).
+
+## ADR-021: Document access, signed source links, delete (M5)
+- **404 for other tenants' IDs** on every ID route (details, source link, download, delete,
+  jobs). For admin-only routes the role check runs first, so a member gets the same 403 for
+  their own, another tenant's and a random ID. The answer doesn't depend on the ID, so nothing
+  leaks (tested); this is how CLAUDE.md's "404, not 403" rule is applied to role failures.
+- **Source links (user):** `GET /documents/{id}/source` returns `{url, expires_in}` after the
+  normal token check. S3: a presigned GET (5 min). Local disk: an API download link with an
+  HMAC-SHA256 over user, organization, document and expiry, keyed by a purpose-derived key from
+  the JWT secret. The download re-checks that the user still belongs to the organization and
+  looks the document up scoped to that organization. Any failure is 404.
+- **Serving originals safely:** `X-Content-Type-Options: nosniff`, `Content-Security-Policy:
+  sandbox`, `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`; HTML is always
+  `attachment`, so an uploaded page never runs on the app's origin.
+- **Delete (admin):** delete the row (chunks and jobs cascade), commit, then delete every stored
+  version under the document's prefix. A failed file removal is logged and doesn't undo the
+  delete (orphans are private). A worker indexing the document at that moment loses its job row,
+  so its fenced write fails and it writes nothing (tested).

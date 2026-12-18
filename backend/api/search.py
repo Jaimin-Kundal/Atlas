@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.api.deps import get_query_graph, get_query_token_counter
+from backend.api.quotas import search_quota
 from backend.api.retrieve import to_chunk_out
 from backend.api.schemas import CitationOut, SearchRequest, SearchResponse, TokenUsage
 from backend.auth.deps import CurrentTenant
@@ -21,6 +22,7 @@ router = APIRouter(tags=["search"])
 def search(
     body: SearchRequest,
     tenant: CurrentTenant,  # the only source of the organization
+    _quota: Annotated[None, Depends(search_quota)],  # after auth, before any work
     settings: Annotated[Settings, Depends(get_settings)],
     counter: Annotated[BgeTokenCounter, Depends(get_query_token_counter)],
     graph: Annotated[QueryGraph, Depends(get_query_graph)],

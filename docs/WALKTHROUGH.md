@@ -1,0 +1,539 @@
+# Atlas walkthrough
+
+How Atlas works, explained file by file, one section per milestone. It is kept up to date as
+the code changes; when they disagree, the code wins and this file gets fixed.
+
+- **Evidence** (acceptance criteria, command output, measured numbers) lives in
+  `docs/milestones/Mx_*.md`.
+- **Decisions and their reasons** live in `docs/DECISIONS.md` (ADR-xxx).
+- **Ownership reviews** (RRF, tenant SQL, job queue, metrics) are recorded by you in
+  `docs/DECISIONS.md`; the sections here are what to review.
+
+## Contents
+- [M1: Foundation](#m1-foundation): repo, schema, tenant isolation, auth
+- [M2: Ingestion](#m2-ingestion): parsing, chunking, embeddings, job queue, uploads
+- [M3: Retrieval](#m3-retrieval): keyword, semantic, hybrid (RRF), `POST /retrieve`
+
+---
+
+## M1: Foundation
+
+### How a request flows
+
+`GET /documents` with a bearer token:
+
+1. `HTTPBearer` extracts the token (`backend/auth/deps.py`).
+2. `decode_access_token` verifies signature, algorithm, audience, issuer, expiry and required
+   claims (`backend/auth/security.py`).
+3. `get_tenant_context` loads the user from the database and checks that the token's org equals the
+   user's real org. The result is a frozen `TenantContext`.
+4. The endpoint (`backend/api/documents.py`) passes that context to
+   `list_documents(db, tenant, ...)` (`backend/services/documents.py`), which filters by
+   `organization_id` in SQL.
+5. Pydantic response models (`backend/api/schemas.py`) whitelist the fields that leave the API.
+
+### Code walkthrough
+
+#### 1. `pyproject.toml`: project setup
+One uv project at the repo root covers `backend/`, `scripts/` and `tests/`, so they share one
+environment.
+- `requires-python = ">=3.12,<3.13"`: some packages used later (onnxruntime, PyMuPDF) don't
+  support 3.14 yet (ADR-010).
+- Dependencies are listed without versions; `uv.lock` pins the exact versions. Installed:
+  FastAPI 0.168, SQLAlchemy 2.1, psycopg 3.3, Alembic 1.20, PyJWT 2.15, argon2-cffi 25.1.
+- Ruff rules include `S` (Bandit security checks: hard-coded passwords, `assert` in production
+  code). Tests are exempt from those two.
+- mypy runs in `strict` mode: every function needs type annotations.
+
+#### 2. `backend/config.py`: settings
+```python
+class Settings(BaseSettings):
+    postgres_user: str
+    postgres_password: SecretStr
+    jwt_secret: SecretStr = Field(min_length=32)
+```
+- **No secret has a default.** If one is missing, the app refuses to start instead of running
+  with a weak placeholder.
+- **`SecretStr`** prints as `**********` in logs and reprs; `.get_secret_value()` must be called
+  explicitly to read it.
+- **`database_url(database=None)`** builds the URL from parts with SQLAlchemy's `URL.create`,
+  which escapes special characters in the password. Separate parts (not one `DATABASE_URL`) let
+  Compose override only host and port inside its network (`db:5432` instead of `localhost:5433`).
+- **`@lru_cache get_settings()`** reads settings once per process. FastAPI uses it as a
+  dependency, so tests can override it.
+- `embedding_dim = 384` is recorded for M2; changing the model means a migration and a reindex.
+
+#### 3. `backend/database/session.py`: connections
+- `get_engine()` is cached: one connection pool per process. `pool_pre_ping=True` tests a pooled
+  connection before use, which is why the API recovered after a database restart.
+- `get_db()` is a FastAPI dependency that **yields** one session per request; the `with` block
+  closes it even when the request fails.
+- Synchronous by design (ADR-004).
+
+#### 4. `backend/database/models.py`: the schema (core of tenant isolation)
+
+**Enums and CHECK constraints**
+```python
+class Role(StrEnum): ADMIN = "admin"; MEMBER = "member"
+CheckConstraint(_check_in("role", Role), name="ck_users_role")   # role IN ('admin','member')
+```
+Statuses are plain text, and the database restricts allowed values. This was chosen over Postgres
+ENUM types because adding a value to an ENUM later is an awkward migration, while a CHECK
+constraint is easy to change. `_check_in` builds the SQL from the Python enum, so the two lists
+cannot drift apart.
+
+**`users`**
+- `email` is unique and must be lowercase (`CHECK email = lower(email)`). Login lowercases the
+  input, so `Foo@X` and `foo@x` can't become two accounts.
+- Each user belongs to exactly one `organization_id` (ADR-005).
+
+**`documents`**
+```python
+UniqueConstraint("organization_id", "source_id")   # one copy of a source per tenant
+UniqueConstraint("organization_id", "id")          # exists only to be a foreign-key target
+```
+The second constraint looks redundant (`id` is already unique), but Postgres only allows a foreign
+key to point at columns covered by a unique constraint, and the composite key below needs
+`(organization_id, id)`.
+
+**`chunks`: the key isolation rule**
+```python
+ForeignKeyConstraint(["organization_id", "document_id"],
+                     ["documents.organization_id", "documents.id"],
+                     name="fk_chunks_document_same_org", ondelete="CASCADE")
+```
+A plain `document_id → documents.id` key would let a chunk carry `organization_id = A` while
+pointing at one of B's documents; a search filtered on `chunks.organization_id = A` would then
+return B's text. With the composite key the pair (org, document) must match a real document row,
+so **the database itself makes that leak impossible**, whatever bug the application has.
+`ON DELETE CASCADE` removes a document's chunks and jobs with it.
+
+```python
+embedding: Mapped[list[float]] = mapped_column(Vector(384), nullable=False)
+fts_english = mapped_column(TSVECTOR, Computed("to_tsvector('english'::regconfig, text)", persisted=True))
+fts_simple  = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, text)",  persisted=True))
+```
+- `Vector(384)` is the pgvector column for bge-small; `NOT NULL` because chunks are saved only
+  after they are embedded.
+- The two **generated columns** are computed by Postgres from `text` on every write; the app never
+  sets them.
+  - `english` stems words: "deploying" is stored as "deploy" and matches "deployment".
+  - `simple` keeps words verbatim, so identifiers like `--max-tokens` survive (ADR-007).
+  - The `::regconfig` cast makes the expression immutable, which generated columns require.
+- Indexes: GIN on both search columns; `(organization_id, document_id)`, because every query
+  filters on the tenant. **No vector index on purpose**: exact search first, measure, then decide
+  (ADR-006).
+
+**`ingestion_jobs`** has the same composite foreign key, plus `attempts <= max_attempts` and a
+lease timestamp for M2's worker.
+
+#### 5. Migrations: `migrations/env.py`, `versions/0001_initial_schema.py`
+- `env.py` uses the URL a test passes in (`config.attributes["database_url"]`), otherwise the app
+  settings. Online only; offline SQL generation is refused explicitly.
+- `0001` is **hand-written**, because autogenerate doesn't reliably handle composite keys,
+  generated columns or the `vector` extension. It:
+  - runs `CREATE EXTENSION IF NOT EXISTS vector`;
+  - creates the tables, with server-side UUIDs (`gen_random_uuid()`);
+  - has a `downgrade()` that drops everything in reverse dependency order, then the extension.
+- A hand-written migration can drift from the models. `test_models_match_migration` catches that
+  by running Alembic's schema comparison against the migrated database and expecting zero
+  differences.
+
+#### 6. `backend/auth/security.py`: passwords and tokens
+```python
+_hasher = PasswordHasher()                      # Argon2id
+_DUMMY_HASH = _hasher.hash("atlas-dummy-...")
+
+def verify_password(password_hash: str | None, password: str) -> bool:
+    candidate = password_hash if password_hash is not None else _DUMMY_HASH
+    try: _hasher.verify(candidate, password)
+    except (VerificationError, InvalidHashError): return False
+    return password_hash is not None
+```
+- **Argon2id** is deliberately slow and memory-hungry, so guessing passwords from a stolen hash is
+  expensive.
+- **The dummy hash prevents a timing leak.** Without it, an unknown email returns almost instantly
+  while a known one takes ~50 ms to verify, letting an attacker learn which emails have accounts.
+  Both paths now run one full Argon2 check. The last line ensures an unknown user can never
+  succeed, even with the dummy password.
+
+```python
+payload = {"sub": user_id, "org": org_id, "iss": "atlas", "aud": "atlas-api", "iat": now, "exp": now + 60min}
+jwt.decode(token, secret, algorithms=["HS256"], audience=..., issuer=...,
+           options={"require": ["sub","org","iss","aud","iat","exp"]})
+```
+- **`algorithms=["HS256"]` is a fixed list.** It blocks two classic attacks: an unsigned
+  `alg: none` token, and a token re-signed with a different algorithm.
+- `require` rejects tokens missing any claim; `aud` and `iss` stop tokens issued for another
+  service from being accepted.
+- Every failure raises one `InvalidTokenError`, so callers cannot reveal why a token failed.
+
+#### 7. `backend/auth/deps.py`: where the tenant is decided
+```python
+@dataclass(frozen=True)
+class TenantContext: user_id; organization_id; role
+
+def get_tenant_context(credentials, db, settings) -> TenantContext:
+    claims = decode_access_token(settings, credentials.credentials)
+    user = db.get(User, claims.user_id)
+    if user is None or user.organization_id != claims.organization_id:
+        raise _unauthorized()
+    return TenantContext(user.id, user.organization_id, Role(user.role))
+```
+- **The only place a tenant is derived.** Endpoints never read an organization from the request;
+  they receive this object.
+- The token is a signed pointer to a user, and **the database decides the tenant**. A deleted or
+  moved user's old token stops working immediately.
+- `frozen=True` makes it read-only, so later code (including M4's query graph) cannot change its
+  tenant.
+- `require_admin` returns 403 for members. `CurrentTenant` / `AdminTenant` are type shortcuts, so
+  an endpoint declares its access level in its signature.
+
+#### 8. `backend/services/documents.py`: tenant-scoped queries
+```python
+def list_documents(db, tenant: TenantContext, *, limit, offset):
+    select(Document).where(Document.organization_id == tenant.organization_id)
+                    .order_by(Document.created_at.desc(), Document.id)
+```
+- `tenant` is a **required argument**, and CLAUDE.md forbids unscoped helpers, so a query that
+  forgets the tenant stands out in review.
+- `Document.id` as a second sort key makes the order deterministic: paging never repeats or skips
+  a row.
+- **Cost:** the tenant filter uses the indexes behind the `(organization_id, ...)` unique
+  constraints; Postgres then sorts only that tenant's rows. Fine at this size.
+
+#### 9. API: `schemas.py`, `health.py`, `auth.py`, `documents.py`, `main.py`
+- **`schemas.py`**: Pydantic response models whitelist outgoing fields; `password_hash` is in none
+  of them. `from_attributes=True` lets them read ORM objects.
+- **`health.py`** (public): `SELECT extversion FROM pg_extension WHERE extname='vector'` proves the
+  database is reachable and pgvector installed. Returns 503 "degraded" otherwise; the Compose
+  healthcheck relies on it.
+- **`auth.py`**: lowercases and trims the email; loads user and organization in one query
+  (`joinedload`); always runs exactly one Argon2 check. Wrong password and unknown email return
+  the identical 401 (a test asserts this). The response includes the workspace name and slug for
+  the M7 workspace indicator.
+- **`documents.py`**: tenant from `CurrentTenant`; page size bounded with `Query(ge=1, le=200)`.
+  Returns an empty list until M2 adds ingestion.
+- **`main.py`**: a `create_app()` factory, so each test gets a fresh app with its own dependency
+  overrides.
+
+#### 10. Scripts
+- **`seed_demo.py`**: creates `ibm-demo` and `wix-demo`, each with `admin@...atlas.local` and
+  `member@...atlas.local`. Idempotent (looks up by slug/email, then creates or updates).
+  Passwords come from `.env` (pydantic-settings, 12-character minimum). `seed()` takes the session
+  as an argument so tests can call it directly.
+- **`init_env.py`**: generates the secrets. Creates the file with `O_CREAT | O_EXCL, 0o600`, so it
+  can never overwrite an existing `.env` and is owner-only from the moment it exists. Prints only
+  variable names.
+
+#### 11. Infrastructure
+**`infra/backend.Dockerfile`**
+- Copies `pyproject.toml` + `uv.lock` first and runs `uv sync --frozen --no-dev`: dependencies get
+  their own cached layer, so code changes rebuild in seconds.
+- `--frozen` fails the build if the lockfile doesn't match, so the image always has exactly the
+  tested versions.
+- Runs as an unprivileged user (uid 10001). Both base images exist for amd64 and arm64 (M8's ARM
+  server).
+
+**`infra/compose.yaml`**
+- `x-backend: &backend` is a YAML anchor: `migrate` and `api` share one build/env definition.
+- Startup order: **db healthy → migrate must exit 0 → api starts**. A failed migration keeps the
+  API from serving an old schema.
+- Ports bound to `127.0.0.1` only (database on 5433, because a local Postgres uses 5432).
+- Data lives in the `pgdata` named volume, which survives restarts.
+
+**`.gitignore` / `.dockerignore`**: `.env` is excluded from both git and the Docker image.
+
+#### 12. Tests
+**`conftest.py`**
+- `test_engine` (once per run): drops and recreates `atlas_test`, then applies the **real Alembic
+  migration**, so tests use the production schema rather than one built from the models.
+- `db` (per test): a session inside a transaction rolled back afterwards:
+  ```python
+  connection.begin()
+  Session(bind=connection, join_transaction_mode="create_savepoint")
+  ...
+  outer.rollback()
+  ```
+  Every test sees a clean database without recreating it. Code that calls `commit()` (like the
+  seed) only commits a savepoint inside that transaction.
+- `client` replaces the app's `get_db` with this session, so HTTP requests see the test's data.
+- Factories (`make_org`, `make_user`, `make_document`, `auth_header`) keep tests short.
+
+**`test_auth.py`**: `_token(**overrides)` builds tokens by hand, breaking one property at a time
+(expired, wrong secret, `alg: none`, wrong audience/issuer, deleted user, token claiming another
+org); each must return 401.
+
+**`test_isolation.py`**: the `two_tenants` fixture gives each tenant a canary document whose title
+would be obvious if it leaked. Tests check that each user lists only their own canary; that
+`?organization_id=<B>` or an `X-Organization-Id` header changes nothing; that the composite keys
+reject cross-tenant chunks and jobs (`IntegrityError` matched by constraint name); that
+`source_id` is unique within a tenant but may repeat across tenants; and that Postgres fills the
+search columns (`deploy` stemmed vs `deploying` verbatim). `db.begin_nested()` around each
+expected failure keeps the test session usable afterwards.
+
+**`test_migrations.py`**: on its own scratch database, the upgrade → downgrade → upgrade round trip
+plus the models-vs-migration comparison.
+
+**`test_health.py` / `test_seed.py`**: `/health` reports a pgvector version and needs no token;
+seeding twice leaves 4 users, all able to log in to the right workspace with the right role.
+
+---
+
+## M2: Ingestion
+
+### Data flow
+
+```
+dataset import / POST /documents
+   └─ register_source: hash → dedup → storage.put → document row → job row (queued)
+worker loop
+   ├─ claim_next      (FOR UPDATE SKIP LOCKED, lease, attempts+1, commit)
+   ├─ storage.get → parse → pack + split → embed      (no locks held: the slow part)
+   └─ one transaction: lock_claim (fencing) → replace_chunks → mark_succeeded → commit
+      on error: record_failure → queued again, or failed when attempts are used up
+```
+
+### `backend/config.py`: new settings
+Model name/revision/dimension/batch size, `model_dir`, chunk sizes (450 target, 50 overlap,
+510 ceiling), storage backend (`local`/`s3`), upload limit (10 MB), job lease (300 s), max
+attempts (3), worker poll interval. All overridable by environment variables.
+
+### `backend/ingestion/model_files.py`: pinned model download
+`snapshot_download(repo_id="BAAI/bge-small-en-v1.5", revision=<sha>, allow_patterns=...)`
+fetches only the needed files into `data/models/bge-small-en-v1.5@<sha12>/`. If they already
+exist, nothing is downloaded. `include_weights=False` fetches only the tokenizer (used by fast
+tests). It has no dependency on database settings, so the Docker build can run it
+(`RUN python /tmp/model_files.py`), which bakes the weights into the image; the image then sets
+`HF_HUB_OFFLINE=1`.
+
+### `backend/ingestion/tokens.py`: exact token counting
+Loads the same revision's `tokenizer.json` with truncation and padding **disabled**, so `count()`
+returns the true length (`add_special_tokens=False`, so the +2 for `[CLS]`/`[SEP]` is why the
+ceiling is 510). `split_by_tokens()` is the last-resort splitter: it cuts on the tokenizer's
+character offsets, so it never drops or alters text.
+
+### `backend/ingestion/embeddings.py`: LangChain `Embeddings` over fastembed
+- `_register_model()` tells fastembed how to run the official files: CLS pooling,
+  normalization, `onnx/model.onnx`. Guarded by a lock so it runs once per process.
+- `BgeEmbeddings` loads the model **lazily** on the first real call (`embed_documents([])` does
+  not load it). That keeps an idle worker small (ADR-011).
+- `embed_documents` → `passage_embed` (no prefix). `embed_query` → `query_embed` with
+  `"Represent this sentence for searching relevant passages: "` prepended, because fastembed adds
+  no prefix itself.
+- Vectors are unit length, so cosine similarity is a dot product (useful in M3).
+
+### `backend/ingestion/parsing.py`: bytes → sections
+Each `Section` has `text`, an optional `page` (PDF) and an optional `heading` path.
+- **Markdown:** a heading regex starts a new section and maintains a heading stack
+  ("Deploying > Batch jobs"). The heading text stays in its section so keyword search finds it.
+  Lines inside fenced code blocks are never treated as headings. Backslash escapes are removed.
+- **HTML:** a stdlib `HTMLParser` subclass skips `script/style/noscript/template/svg`, inserts
+  newlines at block tags, and turns `h1–h3` into heading paths. No extra dependency.
+- **Text:** strict UTF-8 (rejects invalid bytes and NUL bytes, which signal binary files), BOM
+  removed.
+- **PDF:** must start with `%PDF-`; encrypted PDFs rejected; one section per page with its
+  1-based number; empty pages skipped without renumbering; a PDF with no text at all (scanned) is
+  rejected, since OCR is out of scope.
+- `_normalize` unifies line endings, removes trailing spaces, keeps at most one blank line.
+
+### `backend/ingestion/splitting.py`: pack, then split (LangChain)
+1. `_pack` merges consecutive sections on the **same page** while the combined text stays within
+   450 tokens. The packed section is labelled with the longest shared heading path
+   (`_common_heading(["Glossary > C", "Glossary > D"]) == "Glossary"`).
+2. Each packed section becomes a LangChain `Document` with page/section metadata, and
+   `RecursiveCharacterTextSplitter(chunk_size=450, chunk_overlap=50, length_function=count)`
+   splits anything larger, preferring `\n\n`, then `\n`, `. `, space, character.
+3. `_enforce_ceiling` drops fragments with no letter or digit and re-splits anything over 510
+   tokens. This matters because token counts are not additive: pieces measured separately can be
+   longer once joined.
+
+### `backend/ingestion/storage.py`: local disk or S3
+- `object_key(org, doc, sha256, ext)` = `"<org>/<doc>/<sha256[:16]><ext>"`: tenant-prefixed and
+  content-addressed, so a new version never overwrites a file the worker might be reading.
+- `LocalStorage` resolves every key and refuses anything outside its root (`../`, absolute
+  paths). It writes to a temp file and renames it, so readers never see half a file.
+- `S3Storage` writes with `ServerSideEncryption="AES256"` and maps a missing key to
+  `StorageError`. In production, credentials come from the EC2 instance role, never from `.env`.
+
+### `backend/ingestion/registration.py`: dedup and enqueue
+`register_source()` locks the `(organization_id, source_id)` row (`FOR UPDATE`, so two concurrent
+uploads of the same source serialize), then:
+- unchanged content and not failed → returns `Registration(doc, job=None)`: no file, no job;
+- new or changed → stores the file, updates the row and enqueues a job. An already indexed
+  document keeps status `indexed` while it is re-indexed, so it stays searchable.
+Used by both the upload API and the dataset importer, so they can't drift apart.
+
+### `backend/ingestion/jobs.py`: the job queue in depth
+
+The queue is a plain table, `ingestion_jobs`. A job moves through these states:
+
+```
+queued --claim--> running --success--> succeeded
+                     |--error, attempts left--> queued (retried)
+                     |--error, no attempts left--> failed
+                     |--worker dies, lease expires--> claimable again (or failed if no attempts left)
+```
+
+**1. Claiming a job (`_CLAIM_SQL`, `claim_next`).** One SQL statement, two parts:
+
+```sql
+WITH next AS (
+    SELECT id FROM ingestion_jobs
+    WHERE attempts < max_attempts
+      AND (state = 'queued' OR (state = 'running' AND lease_expires_at < now()))
+    ORDER BY created_at, id
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE ingestion_jobs AS j
+SET state = 'running', attempts = j.attempts + 1,
+    lease_expires_at = now() + make_interval(secs => :lease_seconds), updated_at = now()
+FROM next WHERE j.id = next.id
+RETURNING j.id, j.organization_id, j.document_id, j.attempts, j.max_attempts
+```
+
+- The `SELECT` finds the oldest job that is either waiting (`queued`) or abandoned (`running`, but
+  its lease has run out because its worker died), and still has attempts left.
+- `FOR UPDATE` locks that row. `SKIP LOCKED` means: if another worker has already locked it,
+  don't wait, take the next one. So two workers running this at the same instant never get the
+  same job and never block each other. Without `SKIP LOCKED` the second worker would wait for the
+  first one's lock and then claim the job a second time.
+- The `UPDATE` marks it `running`, adds 1 to `attempts` and sets a lease (default 300 s), all in
+  the same statement, so there is no gap between finding and claiming.
+- `claim_next` then **commits immediately**. Until the commit, other workers can't see the lease.
+  After it, the worker holds no lock at all while it does the slow work (read the file, parse,
+  split, embed). Holding a row lock for a minute of embedding would be a bad idea.
+- It also moves a *new* document to `processing`. An already `indexed` document stays `indexed`:
+  its previous chunks remain searchable until the new ones replace them (fixed in M2, see
+  problem 6 in the M2 notes).
+
+**2. Why a lease.** A worker can die at any moment (out of memory, `kill -9`, the host reboots).
+Nothing would ever change the job back from `running`. The lease is the deadline: once
+`lease_expires_at` is in the past, the claim query treats the job as claimable again. That is
+acceptance test 3 (`test_killed_worker_job_is_recovered_after_lease_expiry`).
+
+**3. Fencing: the problem leases create.** A worker isn't always dead when its lease expires. It
+might just be slow (a long GC pause, a huge document). Timeline:
+
+```
+t=0     worker A claims job 7            attempts = 1, lease until t=300
+t=300   lease expires (A is still busy)
+t=301   worker B claims job 7            attempts = 2, lease until t=601
+t=310   A finishes and wants to write its chunks
+```
+
+Without protection, A and B would both write chunks. `attempts` is the **fencing token**: each
+claim gets a new, larger number, and only the holder of the current number may write.
+`lock_claim()` runs at the start of A's write transaction:
+
+```python
+select(IngestionJob.id).where(
+    IngestionJob.id == job.id,
+    IngestionJob.state == "running",
+    IngestionJob.attempts == job.attempts,   # A remembers 1, the row now says 2
+).with_for_update()
+```
+
+No row matches, so A gets `LeaseLostError`, rolls back and writes nothing. B's write later
+matches (`attempts = 2`) and succeeds. `with_for_update()` also locks the row until A's
+transaction ends, so the check and the chunk writes can't interleave with B's.
+`mark_succeeded` and `record_failure` include the same `attempts = <mine>` condition.
+`test_stale_worker_cannot_commit_after_takeover` proves this, and deleting the check makes it fail.
+
+**4. Writing results (worker `_process`).** One transaction: `lock_claim` → reload the document
+→ if a newer version was registered meanwhile (its storage key changed), finish this job without
+writing ("superseded"), because the newer version has its own job → `replace_chunks` (delete old
+chunks, insert new ones) → `mark_succeeded` → commit. Either all of it happens or none of it.
+
+**5. Failures (`record_failure`).**
+- *Permanent* errors (`DocumentParseError`, `IndexingError`: a corrupt PDF, a scanned PDF with no
+  text) can't succeed on retry, so the worker treats the current attempt as the last one and the
+  job fails at once.
+- *Transient* errors (anything else: model crash, I/O, database) put the job back to `queued`
+  until `attempts` reaches `max_attempts` (3), then `failed`, and the document is marked `failed`.
+  `last_error` stores the error (truncated) for `GET /jobs/{id}`.
+- Retries are immediate, without backoff. Acceptable for a demo-scale queue (ADR-013).
+
+**6. The last-attempt crash (`fail_exhausted_leases`).** If the *third* attempt's worker dies,
+the claim query skips the job (`attempts < max_attempts` is false), so it would sit in `running`
+forever. Each worker loop first runs one `UPDATE` that fails jobs whose lease expired with no
+attempts left, and marks their documents `failed`.
+
+**7. Ordering.** `ORDER BY created_at, id` is FIFO between transactions. `created_at` is the
+*transaction* start time, so jobs enqueued together (one dataset import) tie and are processed in
+id order, which is effectively random.
+
+**Questions to be able to answer:**
+- What happens if two workers start at the same time with one job in the queue?
+- Why does `claim_next` commit before parsing instead of after?
+- A worker's lease expired but it is still running. Walk through what stops it from overwriting
+  the newer worker's result.
+- Why isn't a lease alone enough, and why is `attempts` a usable fencing token?
+- What happens when the final attempt crashes?
+
+### `backend/ingestion/pipeline.py`: prepare and write
+- `prepare_chunks()` does parse → split → embed in memory and checks the vector count and size.
+  Nothing touches the database, so no locks are held during the slow part.
+- `replace_chunks()` deletes the document's old chunks and inserts the new ones in the caller's
+  transaction. Commit swaps them atomically; rollback leaves the old ones (tested).
+
+### `backend/workers/ingest.py`: the worker
+`run_once()`: recover exhausted leases → claim → `_process` → handle errors.
+- `_process` reads the file **outside** a transaction, prepares the chunks, then opens one
+  transaction: `lock_claim` → reload the document → if a newer version was registered meanwhile,
+  mark this job done without writing ("superseded") → `replace_chunks` → `mark_succeeded`.
+- **Permanent errors** (`DocumentParseError`, `IndexingError`) fail immediately; any other
+  exception is **transient** and retried.
+- `main()` handles SIGTERM/SIGINT by finishing the current job, then stopping (Compose gives it
+  60 s). `--until-empty` exits when the queue is empty, which is how imports are run.
+
+### API: `backend/api/documents.py`, `jobs.py`, `limits.py`, `deps.py`
+- `POST /documents` (`AdminTenant`, so members get 403):
+  1. `_safe_filename` keeps only the base name and removes control characters
+     (`../../etc/notes.txt` → `notes.txt`);
+  2. the extension must be allowed, otherwise 415;
+  3. it reads at most `max_upload_bytes + 1` bytes, so anything larger is a 413;
+  4. `_check_content`: PDFs must start with `%PDF-`; text must be non-empty UTF-8 without NUL
+     bytes; otherwise 415;
+  5. `register_source` with the tenant's `organization_id` (never a form field), then commit.
+  It returns 202 with the job id, or **200** with `deduplicated: true` and no job.
+- `GET /jobs/{id}`: tenant-scoped lookup; another tenant's job is a **404**, not a 403.
+- `MaxBodySizeMiddleware` rejects requests whose `Content-Length` is too large **before** the body
+  is read, because FastAPI otherwise spools the whole multipart upload to disk first. Chunked
+  bodies without a length are still bounded by the endpoint check, and by Caddy in M8.
+- `get_storage()` is a dependency, so tests swap in `MemoryStorage`.
+
+### Scripts
+- `inspect_datasets.py`: records each config's revision, license, splits, row counts, features
+  and a truncated example to `evaluation/manifests/dataset_inspection.json`.
+- `import_datasets.py`: loads at **pinned revisions**; imports corpus documents only (QA labels
+  never enter the searchable corpus); IBM smoke set = gold documents of the 45 **train** questions
+  (34 unique) + 16 seeded random documents; writes a manifest of exactly what was imported.
+  `datasets` lives in a separate `data` dependency group, so it is not in the Docker image.
+- `reindex.py`: queues re-indexing for a workspace (or all). It is the tool for any chunking or
+  model change, since content-hash dedup would otherwise skip unchanged documents.
+
+### Infrastructure
+- **Dockerfile:** model baked in at its pinned revision, then `HF_HUB_OFFLINE=1`; container uid
+  1000 via `APP_UID` (ADR-014).
+- **compose.yaml:** new `worker` service (same image, `python -m backend.workers.ingest`,
+  `stop_grace_period: 60s`); `../data/storage` bind-mounted into api and worker so uploads,
+  imports and indexing share files in development.
+
+### Tests (96 in total)
+- `fakes.py`: `FakeEmbeddings` (deterministic hashed bag-of-words, normalized),
+  `FailingEmbeddings`, `SlowEmbeddings`, `MemoryStorage`.
+- `conftest.py`: real-tokenizer `splitter`; `committed_sessions`, which really commits (needed
+  to test multiple connections) and truncates afterwards.
+- `test_parsing.py`, `test_splitting.py`, `test_embeddings.py` (real model), `test_storage.py`
+  (moto, no AWS), `test_jobs.py` (SKIP LOCKED with two connections, leases, fencing, retries),
+  `test_worker.py` (end to end, atomic replace, status during re-index, permanent vs transient
+  failures, PDF pages, and
+  the **real kill test** via `tests/helpers/crashing_worker.py`), `test_upload_api.py`.
+
+---
+
+## M3: Retrieval
+
+Written when M3 is implemented.

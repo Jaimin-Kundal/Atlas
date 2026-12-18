@@ -55,3 +55,22 @@ class HealthResponse(BaseModel):
     status: str
     database: str
     pgvector: str | None
+
+
+class UploadResponse(BaseModel):
+    document: DocumentOut
+    job_id: uuid.UUID | None = Field(description="None when identical content was already present")
+    deduplicated: bool
+
+
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_id: uuid.UUID
+    state: str
+    attempts: int
+    max_attempts: int
+    last_error: str | None
+    created_at: datetime
+    updated_at: datetime

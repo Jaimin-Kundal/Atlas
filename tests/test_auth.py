@@ -133,7 +133,7 @@ def test_unsigned_alg_none_token_is_401(
             "iat": now,
             "exp": now + timedelta(minutes=5),
         },
-        key=None,
+        key="",
         algorithm="none",
     )
     assert _get_documents(client, unsigned) == 401

@@ -56,7 +56,8 @@ DECISIONS.md disagree, DECISIONS.md wins (e.g. Gemini instead of Bedrock, bge-sm
    user asks; propose meaningful commit messages.
 3. After edits: run the tests and linters, report the REAL output (failures included), explain
    the code paths and their complexity, record limitations, update docs (README, ARCHITECTURE,
-   DECISIONS).
+   DECISIONS). Code explanations go in docs/WALKTHROUGH.md (one section per milestone, kept
+   current); evidence goes in docs/milestones/.
 4. A milestone is done only when every acceptance criterion in IMPLEMENTATION_PLAN.md is shown to
    pass, with command output as evidence.
 5. Never fabricate benchmarks, timings or metrics, or claim a feature is implemented when it isn't.
@@ -82,6 +83,10 @@ All Python commands run from the repository root (one uv project for backend/, s
 - First-time secrets: `uv run python -m scripts.init_env` (the user runs this; never read .env)
 - Start the stack: `docker compose -f infra/compose.yaml up -d --build`
 - Seed demo accounts: `uv run python -m scripts.seed_demo`
+- Import the IBM smoke set: `uv run --group data python -m scripts.import_datasets ibm`
+  (`datasets` is in the `data` group, host only)
+- Index queued jobs on the host: `uv run python -m backend.workers.ingest --until-empty`
+- Re-index after a chunking/model change: `uv run python -m scripts.reindex --org <slug> | --all`
 - Tests (needs the Compose db): `uv run pytest`
 - Lint/type-check: `uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests`
 - Migrations (host): `uv run alembic upgrade head` (Compose runs them via the `migrate` service)

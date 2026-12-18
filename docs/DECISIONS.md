@@ -120,3 +120,39 @@ reviewed.
 - **Fallback if 2 GiB proves too small:** run the worker inside the api process in prod (one model
   copy) before considering any larger instance. Larger free-eligible types (c7i-flex.large,
   m7i-flex.large) burn credits several times faster.
+
+## ADR-012: Official BAAI bge-small ONNX weights at a pinned revision (refines ADR-002)
+- **Finding (M2):** fastembed's built-in `BAAI/bge-small-en-v1.5` actually downloads
+  `Qdrant/bge-small-en-v1.5-onnx-Q`, a third-party optimized/quantized conversion.
+- **Decision:** use the official `BAAI/bge-small-en-v1.5` repository's `onnx/model.onnx` at
+  revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a` (MIT), registered in fastembed as a custom
+  model (CLS pooling, L2 normalization) and loaded from local files only. The tokenizer used for
+  chunk sizing comes from the same revision.
+- **Why:** the benchmark and résumé name "bge-small-en-v1.5"; that must be the real model.
+  Pinning makes embeddings reproducible.
+- **Cost:** 133 MB instead of 67 MB, baked into the Docker image.
+- **Limitation found:** WordPiece turns any run of more than 100 characters without whitespace
+  into one `[UNK]` token. Such strings (long URLs, base64) are invisible to semantic search;
+  keyword search still indexes them. Token counts stay exact, so nothing is ever truncated.
+
+## ADR-013: Job queue fencing, permanent vs transient failures, worker as a system actor
+- **Fencing:** `attempts` is the fencing token. The write transaction first locks the job row and
+  checks `state='running' AND attempts=<claimed attempt>`; a worker whose lease expired and whose
+  job was reclaimed raises `LeaseLostError` and writes nothing.
+- **Failures:** parse/indexing errors (bad PDF, no text) fail the job immediately; anything else
+  (model, I/O, database) is retried until `max_attempts`, then failed. Retries are immediate (no
+  backoff) at this scale.
+- **Ordering:** FIFO by `created_at`, which is the enqueuing *transaction's* start time; jobs
+  enqueued in one transaction are claimed in arbitrary order among themselves.
+- **System actor:** the worker has no user. Its queries take `organization_id` from the job row,
+  which the database guarantees matches the document (composite FK), never from user input.
+- **Status semantics:** while a changed document is re-indexed, its old chunks stay searchable;
+  if the re-index finally fails, the document shows `failed` although its previous version is
+  still searchable. Revisit in M5/M7 if confusing.
+
+## ADR-014: Container user uid 1000 and a shared data/storage bind mount (dev)
+- **Why:** api (writes uploads), worker (reads them) and host-side dataset imports must share the
+  local storage folder. A bind mount owned by the host user requires the container user to have
+  the same uid; 1000 is the usual first Linux user and Ubuntu's default user on EC2. Build arg
+  `APP_UID` overrides it.
+- **Production:** S3 replaces the shared folder (ADR-008), so the uid no longer matters there.

@@ -5,6 +5,7 @@ fails fast at startup instead of silently running with a weak placeholder.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,9 +29,29 @@ class Settings(BaseSettings):
     jwt_issuer: str = "atlas"
     jwt_audience: str = "atlas-api"
 
-    # Embeddings (ADR-002). Changing these requires a new migration and a full reindex.
+    # Embeddings (ADR-002). Changing model, revision or dim requires a migration and a reindex.
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_model_revision: str = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
     embedding_dim: int = 384
+    embedding_batch_size: int = Field(default=32, ge=1, le=256)
+    model_dir: str = "data/models"  # the Docker image sets /opt/models (weights baked in)
+
+    # Chunking (ADR-003): bge-small reads at most 512 tokens, 2 of which are [CLS]/[SEP].
+    chunk_tokens: int = 450
+    chunk_overlap_tokens: int = 50
+    chunk_hard_max_tokens: int = 510
+
+    # Object storage (ADR-008).
+    storage_backend: Literal["local", "s3"] = "local"
+    local_storage_root: str = "data/storage"
+    s3_bucket: str | None = None
+    s3_region: str | None = None
+
+    # Uploads and ingestion jobs.
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
+    job_lease_seconds: int = Field(default=300, ge=1)
+    job_max_attempts: int = Field(default=3, ge=1, le=10)
+    worker_poll_seconds: float = Field(default=2.0, gt=0)
 
     def database_url(self, database: str | None = None) -> URL:
         """SQLAlchemy URL for the app database, or for another database on the same server."""

@@ -15,14 +15,25 @@ dependencies = [
     "pgvector",
     "argon2-cffi",
     "pyjwt",
+    "fastembed>=0.10.0",
+    "langchain-core>=1.9.5",
+    "langchain-text-splitters>=1.2.0",
+    "pymupdf>=2.2",
+    "boto3>=1.45.2",
+    "python-multipart>=0.0.36",
 ]
 
 [dependency-groups]
+data = [
+    "datasets>=5.2.0",
+]
 dev = [
     "pytest",
     "httpx",
     "ruff",
     "mypy",
+    "moto[s3]>=5.2.7",
+    "boto3-stubs[s3]>=1.45.2",
 ]
 
 [tool.uv]
@@ -48,7 +59,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["backend/database/migrations/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["pgvector.*"]
+module = ["pgvector.*", "datasets.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

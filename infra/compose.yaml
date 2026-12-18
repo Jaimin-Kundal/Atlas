@@ -1,4 +1,4 @@
-# Local development stack (Milestone 1: db + migrate + api).
+# Local development stack: db + migrate + api + worker.
 #   docker compose -f infra/compose.yaml up -d --build
 # Secrets come from the repository's .env file (copy .env.example). Ports are bound to
 # 127.0.0.1 only, so nothing is reachable from other machines.
@@ -15,6 +15,10 @@ x-backend: &backend
     # Inside the Compose network the database is "db" on its normal port.
     POSTGRES_HOST: db
     POSTGRES_PORT: "5432"
+  volumes:
+    # Original files (local storage backend). Shared by api (writes uploads), worker (reads them)
+    # and the host (dataset imports). Production uses private S3 instead (ADR-008).
+    - ../data/storage:/app/data/storage
 
 services:
   db:
@@ -56,6 +60,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  # Claims ingestion jobs and indexes documents. Finishes its current job on SIGTERM.
+  worker:
+    <<: *backend
+    command: ["python", "-m", "backend.workers.ingest"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 60s
     restart: unless-stopped
 
 volumes:

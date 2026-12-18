@@ -12,18 +12,22 @@ the composite foreign keys, generated tsvector columns and vector type only exis
 
 import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import URL, Engine, create_engine, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from backend.auth.security import create_access_token, hash_password
 from backend.config import Settings, get_settings
 from backend.database.models import Document, Organization, Role, User
 from backend.database.session import get_db
+from backend.ingestion.model_files import ensure_model_files
+from backend.ingestion.splitting import TokenAwareSplitter
+from backend.ingestion.tokens import BgeTokenCounter
 from backend.main import create_app
 
 TEST_PASSWORD = "correct horse battery staple"
@@ -138,3 +142,30 @@ def auth_header(settings: Settings) -> Callable[[User], dict[str, str]]:
         return {"Authorization": f"Bearer {token}"}
 
     return _header
+
+
+# ---------- M2: ingestion fixtures ----------
+
+
+@pytest.fixture(scope="session")
+def tokenizer_path(settings: Settings) -> Path:
+    """bge tokenizer files only (small download, cached under data/models)."""
+    return ensure_model_files(
+        settings.model_dir, settings.embedding_model_revision, include_weights=False
+    )
+
+
+@pytest.fixture(scope="session")
+def splitter(tokenizer_path: Path) -> TokenAwareSplitter:
+    return TokenAwareSplitter(BgeTokenCounter(tokenizer_path))
+
+
+@pytest.fixture
+def committed_sessions(test_engine: Engine) -> Iterator[sessionmaker[Session]]:
+    """Sessions that really COMMIT, for tests that need several connections (job queue, worker).
+
+    Everything is truncated afterwards so the rollback-based tests still see an empty database.
+    """
+    yield sessionmaker(bind=test_engine, expire_on_commit=False)
+    with test_engine.begin() as conn:
+        conn.execute(text("TRUNCATE organizations CASCADE"))

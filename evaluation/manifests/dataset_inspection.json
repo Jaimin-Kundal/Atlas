@@ -1,0 +1,163 @@
+{
+  "ibm-research/watsonxDocsQA": {
+    "configs": {
+      "corpus": {
+        "revision": "f7da4b6d8a8c4609c49fda06af3bea29b6ef9be4",
+        "license": "",
+        "splits": {
+          "train": {
+            "rows": 1144,
+            "features": {
+              "doc_id": "Value('string')",
+              "url": "Value('string')",
+              "title": "Value('string')",
+              "document": "Value('string')",
+              "md_document": "Value('string')",
+              "html_document": "Value('string')"
+            },
+            "example": {
+              "doc_id": "81D740CEF3967C20721612B7866072EF240484E9",
+              "url": "https://dataplatform.cloud.ibm.com/docs/content/DO/DODS_Introduction/DOJava.html?context=cdpaas&locale=en",
+              "title": "Decision Optimization Java models",
+              "document": " Decision Optimization Java models \n\nYou can create and run  Decision Optimization models in Java by using the  Watson Machine Learning REST API.\n\nYou can build your  Decision Optimization models in Java or you can use  Java worker to package CPLEX, CPO, and OPL models.\n\nFor more information about t...",
+              "md_document": "# Decision Optimization Java models #\n\nYou can create and run  Decision Optimization models in Java by using the  Watson Machine Learning REST API\\.\n\nYou can build your  Decision Optimization models in Java or you can use  Java worker to package CPLEX, CPO, and OPL models\\.\n\nFor more information abo...",
+              "html_document": "<!doctype html>\n<html lang=\"en-us\">\n <head>\n  <meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n  <meta charset=\"UTF-8\">\n  <meta name=\"dcterms.rights\" content=\"© Copyright IBM Corporation 2023\">\n  <meta name=\"description\" content=\"You can create and run Decision Optimization models..."
+            }
+          }
+        }
+      },
+      "question_answers": {
+        "revision": "f7da4b6d8a8c4609c49fda06af3bea29b6ef9be4",
+        "license": "",
+        "splits": {
+          "train": {
+            "rows": 45,
+            "features": {
+              "question_id": "Value('string')",
+              "question": "Value('string')",
+              "correct_answer": "Value('string')",
+              "correct_answer_document_ids": "Value('string')",
+              "ground_truths_contexts": "Value('string')"
+            },
+            "example": {
+              "question_id": "train_1",
+              "question": "What foundation models have been built by IBM?",
+              "correct_answer": "Foundation models built by IBM include: \ngranite-13b-chat-v2\ngranite-13b-chat-v1\ngranite-13b-instruct-v1\"",
+              "correct_answer_document_ids": "B2593108FA446C4B4B0EF5ADC2CD5D9585B0B63C",
+              "ground_truths_contexts": "Foundation models built by IBM \n\nIn IBM watsonx.ai, you can use IBM foundation models that are built with integrity and designed for business.\n\nThe Granite family of foundation models includes decoder-only models that can efficiently predict and generate language in English.\n\nThe models were built w..."
+            }
+          },
+          "test": {
+            "rows": 30,
+            "features": {
+              "question_id": "Value('string')",
+              "question": "Value('string')",
+              "correct_answer": "Value('string')",
+              "correct_answer_document_ids": "Value('string')",
+              "ground_truths_contexts": "Value('string')"
+            },
+            "example": {
+              "question_id": "test_1",
+              "question": "What foundation models are available in watsonx.ai ?",
+              "correct_answer": "The following models are available in watsonx.ai: \nflan-t5-xl-3b\nFlan-t5-xxl-11b\nflan-ul2-20b\ngpt-neox-20b\ngranite-13b-chat-v2\ngranite-13b-chat-v1\ngranite-13b-instruct-v2\ngranite-13b-instruct-v1\nllama-2-13b-chat\nllama-2-70b-chat\nmpt-7b-instruct2\nmt0-xxl-13b\nstarcoder-15.5b",
+              "correct_answer_document_ids": "5B37710FE7BBD6EFB842FEB7B49B036302E18F81",
+              "ground_truths_contexts": "Supported foundation models available with watsonx.ai \n\nA collection of open source and IBM foundation models are deployed in IBM watsonx.ai.\n\nThe following models are available in watsonx.ai:\n\n\n\n*  flan-t5-xl-3b\n*  flan-t5-xxl-11b\n*  flan-ul2-20b\n*  gpt-neox-20b\n*  granite-13b-chat-v2\n*  granite-13..."
+            }
+          }
+        }
+      }
+    }
+  },
+  "Wix/WixQA": {
+    "configs": {
+      "wixqa_expertwritten": {
+        "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+        "license": "",
+        "splits": {
+          "train": {
+            "rows": 200,
+            "features": {
+              "question": "Value('string')",
+              "answer": "Value('string')",
+              "article_ids": "List(Value('string'))"
+            },
+            "example": {
+              "question": "Can I start accepting payments on my site while my Wix Payments account is still under verification?",
+              "answer": "You can start accepting payments on your site using [Wix Payments](https://support.wix.com/en/article/about-wix-payments) almost immediately. However, we need to verify your identity before your account can be fully activated.",
+              "article_ids": [
+                "49d9e88fadbf11fa4e685c847590078ff9394c2fe7566094f504f53ca4aca465"
+              ]
+            }
+          }
+        }
+      },
+      "wixqa_simulated": {
+        "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+        "license": "",
+        "splits": {
+          "train": {
+            "rows": 200,
+            "features": {
+              "question": "Value('string')",
+              "answer": "Value('string')",
+              "article_ids": "List(Value('string'))"
+            },
+            "example": {
+              "question": "How to make the published changes draft?",
+              "answer": "To make changes to your site without making them live immediately, you can save your changes as a draft in the Wix Editor by editing your site, saving your changes, and not clicking Publish.",
+              "article_ids": [
+                "359dab9e725658fc9407e34714d19da1fda7a8cb8c85c5c141968dd3775de044"
+              ]
+            }
+          }
+        }
+      },
+      "wixqa_synthetic": {
+        "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+        "license": "",
+        "splits": {
+          "train": {
+            "rows": 6221,
+            "features": {
+              "question": "Value('string')",
+              "answer": "Value('string')",
+              "article_ids": "List(Value('string'))"
+            },
+            "example": {
+              "question": "How can I manage inventory updates after creating purchase orders in the Wix dashboard?",
+              "answer": "When you mark the merchandise as received in the Wix Stores POS, your inventory updates automatically.",
+              "article_ids": [
+                "9c2c7c359c723590c8fe2c0e2d49abb9cfdc95990524dc6f9889ec6001ef10c6"
+              ]
+            }
+          }
+        }
+      },
+      "wix_kb_corpus": {
+        "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+        "license": "",
+        "splits": {
+          "train": {
+            "rows": 6221,
+            "features": {
+              "id": "Value('string')",
+              "url": "Value('string')",
+              "contents": "Value('string')",
+              "title": "Value('string')",
+              "html_content": "Value('string')",
+              "article_type": "Value('string')"
+            },
+            "example": {
+              "id": "860475a2cbc65c226ecf08729d0430584e46f35f23a3e10bb5500c2c4ad09168",
+              "url": "https://support.wix.com/en/article/wix-events-about-the-event-details-and-registration-form-pages",
+              "contents": "Wix Events: About the Event Details and Registration Form Pages\nGuests visiting your site view the events you offer on the Events List page. From there they can learn more on the Events Details page (if enabled) and  complete the booking on the Registration Form Page. You can customize how these pag...",
+              "title": "Wix Events: About the Event Details and Registration Form Pages",
+              "html_content": "<div data-component-type=\"text\"><div>Guests visiting your site view the events you offer on the Events List page. From there they can learn more on the Events Details page (if enabled) and  complete the booking on the Registration Form Page. </div></div><div data-component-type=\"image\"><div class=\"i...",
+              "article_type": "article"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,8 +4,10 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 1 (foundation).** Login, tenant-scoped data model and health check work.
-> Ingestion, search, answers and the UI are not built yet. See `docs/IMPLEMENTATION_PLAN.md`.
+> **Status: Milestone 2 (ingestion).** Login, tenant-scoped data model, health check, admin
+> uploads, dataset import and the indexing worker (parse → token-aware chunks → bge-small
+> embeddings) work. Search, answers and the UI are not built yet. See
+> `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
 
@@ -19,9 +21,25 @@ uv run python -m scripts.seed_demo         # two demo workspaces, admin + read-o
 curl http://127.0.0.1:8000/health
 ```
 
+The stack runs `db`, `migrate`, `api` and `worker`. The embedding model
+(`BAAI/bge-small-en-v1.5`, pinned revision) is baked into the image at build time.
+
 Demo accounts: `admin@ibm-demo.atlas.local`, `member@ibm-demo.atlas.local`,
 `admin@wix-demo.atlas.local`, `member@wix-demo.atlas.local`. Passwords are the
 `SEED_*_PASSWORD` values in your `.env`.
+
+## Index the demo data
+
+```bash
+# `datasets` lives in the `data` group: host only, not in the Docker image
+uv run --group data python -m scripts.inspect_datasets  # records real schemas to evaluation/manifests/
+uv run --group data python -m scripts.import_datasets ibm   # 50-document IBM smoke set → queued jobs
+uv run python -m backend.workers.ingest --until-empty  # or let the Compose worker pick them up
+uv run python -m scripts.reindex --org ibm-demo        # after a chunking or model change
+```
+
+Re-importing unchanged documents creates nothing (content-hash dedup). Admins can also upload
+PDF, TXT, Markdown or HTML files (10 MB limit) with `POST /documents` and poll `GET /jobs/{id}`.
 
 ## Development
 
@@ -35,4 +53,6 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy backend scrip
 - `docs/MVP_PLAN.md`: reference specification
 - `docs/IMPLEMENTATION_PLAN.md`: milestones and acceptance criteria
 - `docs/DECISIONS.md`: architecture decision log
+- `docs/WALKTHROUGH.md`: how the code works, file by file, per milestone
+- `docs/milestones/`: acceptance evidence per milestone
 - `LICENSES.md`: data and model attribution

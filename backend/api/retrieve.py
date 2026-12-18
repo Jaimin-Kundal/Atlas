@@ -17,7 +17,7 @@ from backend.auth.deps import CurrentTenant
 from backend.config import Settings, get_settings
 from backend.database.session import get_db
 from backend.ingestion.tokens import BgeTokenCounter
-from backend.retrieval.service import Method, QueryTooLongError, retrieve
+from backend.retrieval.service import Method, QueryTooLongError, RankedChunk, retrieve
 
 router = APIRouter(tags=["retrieval"])
 
@@ -63,22 +63,23 @@ def retrieve_chunks(
     return RetrieveResponse(
         query=body.query,
         method=result.method.value,
-        results=[
-            RetrievedChunkOut(
-                rank=r.rank,
-                chunk_id=r.hit.chunk_id,
-                document_id=r.hit.document_id,
-                source_id=r.hit.source_id,
-                source_url=r.hit.source_url,
-                title=r.hit.title,
-                page=r.hit.page,
-                section=r.hit.section,
-                excerpt=make_excerpt(r.hit.text),
-                score=r.score,
-                keyword_rank=r.keyword_rank,
-                semantic_rank=r.semantic_rank,
-            )
-            for r in result.results
-        ],
+        results=[to_chunk_out(r) for r in result.results],
         timings=RetrievalTimings(**vars(result.timings)),
+    )
+
+
+def to_chunk_out(r: RankedChunk) -> RetrievedChunkOut:
+    return RetrievedChunkOut(
+        rank=r.rank,
+        chunk_id=r.hit.chunk_id,
+        document_id=r.hit.document_id,
+        source_id=r.hit.source_id,
+        source_url=r.hit.source_url,
+        title=r.hit.title,
+        page=r.hit.page,
+        section=r.hit.section,
+        excerpt=make_excerpt(r.hit.text),
+        score=r.score,
+        keyword_rank=r.keyword_rank,
+        semantic_rank=r.semantic_rank,
     )

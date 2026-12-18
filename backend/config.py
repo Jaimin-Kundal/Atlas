@@ -57,6 +57,23 @@ class Settings(BaseSettings):
     retrieval_candidates: int = Field(default=20, ge=1, le=100)
     rrf_k: int = Field(default=60, ge=1)
 
+    # Generation (ADR-009, ADR-017). The key comes only from the GOOGLE_API_KEY env var / .env and
+    # is never logged; without it POST /search answers 503 and everything else still works.
+    google_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Ignored by gemini-3.5-flash-lite ("fixed sampling defaults", seen in the M4 smoke test).
+    gemini_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    gemini_thinking_level: Literal["minimal", "low", "medium", "high"] | None = "minimal"
+    gemini_max_output_tokens: int = Field(default=1024, ge=64, le=8192)
+    gemini_timeout_seconds: float = Field(default=30.0, gt=0)
+    gemini_max_retries: int = Field(default=2, ge=0, le=5)
+
+    # Evidence policy (backend/rag/evidence.py): abstain WITHOUT calling the LLM when no context
+    # chunk matched by keyword and the best cosine similarity is below this. 0.65 = middle of the
+    # 0.60-0.72 zero-error window on the 45 IBM TRAIN questions vs 20 synthetic off-topic ones
+    # (scripts/calibrate_evidence.py, ADR-018). Provisional: recalibrate on the full corpus (M6).
+    evidence_min_similarity: float = Field(default=0.65, ge=-1.0, le=1.0)
+
     def database_url(self, database: str | None = None) -> URL:
         """SQLAlchemy URL for the app database, or for another database on the same server."""
         return URL.create(

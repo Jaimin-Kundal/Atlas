@@ -122,3 +122,48 @@ class RetrieveResponse(BaseModel):
     method: str
     results: list[RetrievedChunkOut]
     timings: RetrievalTimings
+
+
+# ---------- M4: answers ----------
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # no organization_id or prompt overrides
+
+    query: QueryText
+    method: Literal["keyword", "semantic", "hybrid"] = "hybrid"
+    top_k: int = Field(default=5, ge=1, le=10, description="Context chunks given to the model")
+
+
+class CitationOut(BaseModel):
+    label: str = Field(description="The label the model used, e.g. S1")
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    source_id: str
+    source_url: str | None
+    title: str
+    page: int | None
+    section: str | None
+
+
+class TokenUsage(BaseModel):
+    input_tokens: int
+    output_tokens: int
+
+
+class SearchResponse(BaseModel):
+    query: str
+    method: str
+    answer: str = Field(description="Empty when abstained")
+    abstained: bool
+    abstain_reason: str | None = Field(
+        description="no_results | low_similarity | model_abstained | unparseable_output | "
+        "missing_citation | invalid_citation | generation_error"
+    )
+    citations: list[CitationOut]
+    sources: list[RetrievedChunkOut] = Field(description="The context chunks, in rank order")
+    evidence: str = Field(description="Why the evidence check passed or failed")
+    best_similarity: float | None
+    model: str | None = Field(description="None when the model was not called")
+    usage: TokenUsage | None
+    timings: dict[str, float] = Field(description="Milliseconds per stage that ran, plus total_ms")

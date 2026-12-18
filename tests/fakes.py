@@ -1,12 +1,19 @@
 """Test doubles: deterministic embeddings and in-memory storage (no model, no disk, no cloud)."""
 
 import hashlib
+import json
 import math
 import re
 import time
 from collections.abc import Sequence
+from typing import Any
 
+from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
 
 from backend.ingestion.storage import StorageError
 
@@ -71,3 +78,40 @@ class MemoryStorage:
 
     def delete(self, key: str) -> None:
         self.objects.pop(key, None)
+
+
+class ScriptedChatModel(BaseChatModel):
+    """Fake chat model: replies with scripted strings (or raises), records every prompt.
+
+    Never touches the network, so no test can call Gemini.
+    """
+
+    replies: list[str | Exception] = Field(default_factory=list)
+    calls: list[list[BaseMessage]] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted-fake"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        self.calls.append(list(messages))
+        reply = (
+            self.replies.pop(0) if self.replies else '{"answer":"","citations":[],"abstained":true}'
+        )
+        if isinstance(reply, Exception):
+            raise reply
+        message = AIMessage(
+            content=reply,
+            usage_metadata={"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+def answer_json(answer: str, citations: list[str], abstained: bool = False) -> str:
+    return json.dumps({"answer": answer, "citations": citations, "abstained": abstained})

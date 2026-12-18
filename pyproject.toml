@@ -21,6 +21,8 @@ dependencies = [
     "pymupdf>=2.2",
     "boto3>=1.45.2",
     "python-multipart>=0.0.36",
+    "langgraph>=1.3.4",
+    "langchain-google-genai>=4.6.0",
 ]
 
 [dependency-groups]
@@ -64,4 +66,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -m 'not cloud'"
+markers = ["cloud: calls a real paid/external API; opt-in with -m cloud, only after approval"]

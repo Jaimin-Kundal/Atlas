@@ -182,3 +182,51 @@ reviewed.
   Caddy. Indexing happens locally before deployment (ADR-011), so in production the worker is
   mostly idle. If memory is still too tight, ADR-011's fallback (worker inside the api process,
   one model copy) applies. To be measured on the instance in M8.
+
+## ADR-017: Gemini model and generation settings (completes ADR-009)
+- **Model:** `gemini-3.5-flash-lite`, verified 18 Dec 2026 on Google's pricing, models and
+  deprecations pages: stable, no shutdown date announced, free tier available, paid
+  $0.30 / $2.50 per 1M input / output tokens (output includes thinking tokens).
+- **Rejected:** `gemini-3.1-flash-lite` (cheaper, but shuts down 7 May 2027, inside the demo
+  window); `gemini-2.5-flash-lite` (cheapest, but access is limited to earlier users and its
+  status was contradictory across Google's pages).
+- **Settings (all in config, overridable by env):** temperature 0; `thinking_level="minimal"`
+  (this model rejects `thinking_budget=0` per the library source); max 1,024 output tokens; 30 s
+  timeout; 2 retries; `response_mime_type="application/json"` with the answer JSON schema.
+- **Key handling:** `GOOGLE_API_KEY` only from env/.env as a `SecretStr`; not in reprs (tested).
+  Without a key, `POST /search` returns 503 and the rest of the app works.
+- **Smoke test (approved, 18 Dec 2026):** the API accepted these settings; one call used 240
+  input + 38 output tokens. **Finding:** this model ignores `temperature` (fixed sampling
+  defaults), so answers can vary between runs; the setting is kept for models that honour it.
+  Gemini latency on real questions: not measured yet.
+
+## ADR-018: Evidence policy before generation (user-owned)
+- **Rule:** no context → abstain; any context chunk found by keyword (FTS matched every query
+  term) → generate; else best cosine similarity ≥ `evidence_min_similarity` → generate; else
+  abstain. Abstaining here never calls the model.
+- **Threshold 0.65**, calibrated with `scripts/calibrate_evidence.py` on the 45 IBM train
+  questions vs 20 synthetic off-topic questions: zero errors from 0.60 to 0.72, 0.65 chosen as
+  the middle. Test questions are never used.
+- **Why a keyword match counts as evidence regardless of similarity:** an FTS match needs every
+  query term in one chunk, a stronger signal than a moderate similarity. 0 of 20 off-topic
+  questions had one.
+- **Limits:** small sample, a corpus built around the train gold documents, an easy off-topic
+  set. Recalibrate on the full corpus in M6 (and check Wix separately). It is a pre-filter, not a
+  relevance judge: in-domain unanswerable questions pass it, and the model must abstain on them.
+
+## ADR-019: Answer format, citation validation and failure handling (user-owned validation)
+- **Short labels:** the model sees chunks as `S1..Sn` (by context rank), not UUIDs: fewer tokens
+  and far less chance of a mangled ID. Labels map back to chunk IDs for this request only.
+- **Own parsing:** we ask Gemini for JSON with a schema but parse and validate it ourselves with
+  Pydantic (`{answer, citations, abstained}`), instead of `with_structured_output`. That gives
+  the same code path with the fake model in tests and with Gemini in production.
+- **Validation:** unparseable output, the model's own abstention, no citations, or any label
+  (in the list or inline `[Sx]`) that wasn't supplied → abstain with a reason. A partially
+  valid answer is never shown.
+- **Prompt injection:** a fixed system message; every document text, title, section and the
+  question HTML-escaped inside `<source>` blocks, so text can't close or forge a block.
+- **Provider errors** (timeout, rate limit, outage) → abstention with reason `generation_error`;
+  the exception type is logged, never the key.
+- **Graph shape:** LangGraph `StateGraph` with separate `keyword_hits` / `semantic_hits` fields,
+  parallel branches for hybrid with a fan-in, one DB session per branch, compiled once per
+  process, no checkpointer (no state survives a request).

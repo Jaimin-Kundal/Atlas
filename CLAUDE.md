@@ -87,7 +87,10 @@ All Python commands run from the repository root (one uv project for backend/, s
   (`datasets` is in the `data` group, host only)
 - Index queued jobs on the host: `uv run python -m backend.workers.ingest --until-empty`
 - Re-index after a chunking/model change: `uv run python -m scripts.reindex --org <slug> | --all`
-- Tests (needs the Compose db): `uv run pytest`
+- Calibrate the evidence threshold (IBM train questions only, no LLM):
+  `uv run --group data python -m scripts.calibrate_evidence`
+- Tests (needs the Compose db): `uv run pytest` (the `cloud` marker is excluded by default)
+- Real Gemini smoke test, ONLY after explicit approval: `uv run pytest -m cloud -s`
 - Lint/type-check: `uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests`
 - Migrations (host): `uv run alembic upgrade head` (Compose runs them via the `migrate` service)
 - New migrations are hand-written; `tests/test_migrations.py` fails if models and migrations drift.

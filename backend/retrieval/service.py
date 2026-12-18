@@ -40,6 +40,7 @@ class RankedChunk:
     score: float  # keyword: ts_rank_cd, semantic: cosine similarity, hybrid: RRF score
     keyword_rank: int | None  # position in the keyword candidate list, if present
     semantic_rank: int | None
+    similarity: float | None  # cosine similarity to the query, if found by semantic search
 
 
 @dataclass(frozen=True)
@@ -81,10 +82,8 @@ def retrieve(
     semantic_hits: list[ChunkHit] | None = None
     embed_ms = keyword_ms = semantic_ms = fusion_ms = None
 
+    check_query_length(query, method, count_tokens)
     uses_model = method in (Method.SEMANTIC, Method.HYBRID)
-    # Checked before any work, so a too-long query fails fast instead of being truncated.
-    if uses_model and count_tokens(BGE_QUERY_INSTRUCTION + query) > MAX_QUERY_TOKENS:
-        raise QueryTooLongError(f"query exceeds {MAX_QUERY_TOKENS} model tokens")
 
     if method in (Method.KEYWORD, Method.HYBRID):
         t = time.perf_counter()
@@ -99,39 +98,59 @@ def retrieve(
         semantic_hits = semantic.search(db, tenant, vector, limit=candidates)
         semantic_ms = _ms_since(t)
 
-    keyword_ranks = _rank_map(keyword_hits)
-    semantic_ranks = _rank_map(semantic_hits)
-
+    t = time.perf_counter()
+    results = rank_results(method, keyword_hits, semantic_hits, top_k=top_k, rrf_k=rrf_k)
     if method is Method.HYBRID:
-        assert keyword_hits is not None and semantic_hits is not None  # noqa: S101 (type narrowing)
-        t = time.perf_counter()
-        by_id = {hit.chunk_id: hit for hit in keyword_hits + semantic_hits}
+        fusion_ms = _ms_since(t)
+    timings = Timings(embed_ms, keyword_ms, semantic_ms, fusion_ms, _ms_since(started))
+    return RetrievalResult(method, results, timings)
+
+
+def check_query_length(query: str, method: Method, count_tokens: Callable[[str], int]) -> None:
+    """Reject, before any work, a query the model would silently truncate (semantic/hybrid)."""
+    uses_model = method in (Method.SEMANTIC, Method.HYBRID)
+    if uses_model and count_tokens(BGE_QUERY_INSTRUCTION + query) > MAX_QUERY_TOKENS:
+        raise QueryTooLongError(f"query exceeds {MAX_QUERY_TOKENS} model tokens")
+
+
+def rank_results(
+    method: Method,
+    keyword_hits: list[ChunkHit] | None,
+    semantic_hits: list[ChunkHit] | None,
+    *,
+    top_k: int,
+    rrf_k: int = RRF_K,
+) -> list[RankedChunk]:
+    """Final ranking: one method's own list, or RRF of both for hybrid. Shared with M4's graph."""
+    if method is Method.HYBRID:
+        by_id = {hit.chunk_id: hit for hit in (keyword_hits or []) + (semantic_hits or [])}
         fused = reciprocal_rank_fusion(
             {
-                "keyword": [h.chunk_id for h in keyword_hits],
-                "semantic": [h.chunk_id for h in semantic_hits],
+                "keyword": [h.chunk_id for h in keyword_hits or []],
+                "semantic": [h.chunk_id for h in semantic_hits or []],
             },
             k=rrf_k,
             top_n=top_k,
         )
         ranked = [(by_id[f.chunk_id], f.score) for f in fused]
-        fusion_ms = _ms_since(t)
     else:
         single = keyword_hits if method is Method.KEYWORD else semantic_hits
         ranked = [(hit, hit.score) for hit in (single or [])[:top_k]]
 
-    results = [
+    keyword_ranks = _rank_map(keyword_hits)
+    semantic_ranks = _rank_map(semantic_hits)
+    similarities = {hit.chunk_id: hit.score for hit in semantic_hits or []}
+    return [
         RankedChunk(
             rank=position,
             hit=hit,
             score=score,
             keyword_rank=keyword_ranks.get(hit.chunk_id),
             semantic_rank=semantic_ranks.get(hit.chunk_id),
+            similarity=similarities.get(hit.chunk_id),
         )
         for position, (hit, score) in enumerate(ranked, start=1)
     ]
-    timings = Timings(embed_ms, keyword_ms, semantic_ms, fusion_ms, _ms_since(started))
-    return RetrievalResult(method, results, timings)
 
 
 def _rank_map(hits: list[ChunkHit] | None) -> dict[uuid.UUID, int]:

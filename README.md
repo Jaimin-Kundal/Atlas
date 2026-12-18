@@ -4,10 +4,10 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 3 (retrieval).** Login, tenant-scoped data model, admin uploads, dataset
-> import, the indexing worker (parse → token-aware chunks → bge-small embeddings) and retrieval
-> (keyword FTS, exact vector search, hybrid RRF) via `POST /retrieve` work. LLM answers and the
-> UI are not built yet. See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
+> **Status: Milestone 4 (answers).** Login, tenant-scoped data model, admin uploads, dataset
+> import, the indexing worker, retrieval (keyword FTS, exact vector search, hybrid RRF) via
+> `POST /retrieve`, and cited answers or explicit abstentions via `POST /search` (a LangGraph
+> workflow over Gemini, smoke-tested with one real call) work. The UI is not built yet. See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
 
@@ -53,6 +53,23 @@ curl -s http://127.0.0.1:8000/retrieve -H "Authorization: Bearer $TOKEN" \
 `method` is `keyword` (PostgreSQL full-text search, not BM25), `semantic` (bge-small + pgvector,
 exact cosine) or `hybrid` (Reciprocal Rank Fusion of both). Each result has its source, page or
 section, an excerpt, its rank in each list, and measured per-stage timings.
+
+## Answers (Gemini)
+
+Put your own key in `.env` as `GOOGLE_API_KEY=...` (never commit it), then restart the stack.
+Without a key, `POST /search` answers 503 and everything else keeps working.
+
+```bash
+curl -s http://127.0.0.1:8000/search -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "How do I move assets into a deployment space?", "method": "hybrid"}'
+```
+
+The response is either an answer whose `[S1]`-style citations are checked against the sources it
+was given, or `"abstained": true` with a reason (for example `low_similarity`: the question
+looked unrelated to the documents, so the model was not called). Generation uses Google Gemini
+(`gemini-3.5-flash-lite`), not Amazon Bedrock. Only the caller's own workspace's passages are
+sent to it, and the demo corpus is public documentation.
 
 ## Development
 

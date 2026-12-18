@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from backend.api import auth, documents, health, jobs
+from backend.api import auth, documents, health, jobs, retrieve
 from backend.api.limits import MaxBodySizeMiddleware
 from backend.config import get_settings
 
@@ -14,6 +14,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(jobs.router)
+    app.include_router(retrieve.router)
     return app
 
 

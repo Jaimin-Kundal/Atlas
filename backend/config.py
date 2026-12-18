@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     job_max_attempts: int = Field(default=3, ge=1, le=10)
     worker_poll_seconds: float = Field(default=2.0, gt=0)
 
+    # Retrieval (M3): each method returns this many candidates; RRF uses k = rrf_k.
+    retrieval_candidates: int = Field(default=20, ge=1, le=100)
+    rrf_k: int = Field(default=60, ge=1)
+
     def database_url(self, database: str | None = None) -> URL:
         """SQLAlchemy URL for the app database, or for another database on the same server."""
         return URL.create(

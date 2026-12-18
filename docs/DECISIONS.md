@@ -156,3 +156,29 @@ reviewed.
   the same uid; 1000 is the usual first Linux user and Ubuntu's default user on EC2. Build arg
   `APP_UID` overrides it.
 - **Production:** S3 replaces the shared folder (ADR-008), so the uid no longer matters there.
+
+## ADR-015: Retrieval details decided in M3
+- **Keyword query handling:** both FTS columns are queried; score = `ts_rank_cd(english) +
+  ts_rank_cd(simple)`, so a chunk matching both ways ranks higher. Leading dashes are removed
+  before `websearch_to_tsquery`, because it reads `-word` as NOT (`-verbose` → `!'verbose'`); CLI
+  flags are far more common than exclusions in a docs search. Quoted phrases and `or` still work.
+- **Hybrid = RRF over the top 20 of each method**, k = 60, top 5 by default; ties by chunk ID.
+  `fsum` makes scores independent of summation order. Candidates and k are settings for M6.
+- **Query length:** semantic/hybrid queries are counted with the bge tokenizer (prefix included)
+  and rejected over 510 tokens (422), because fastembed would truncate silently (ADR-003 rule).
+- **What is searchable = what has chunks.** No filter on document status: chunks exist only after
+  a successful index run and are swapped atomically (ADR-013).
+- **Request body:** `extra="forbid"`, so an `organization_id` field is rejected, not ignored.
+- **Known cost:** FTS ANDs all terms, so long questions often get no keyword hits; measured in M6.
+
+## ADR-016: The api process holds its own query-embedding model
+- **Why:** semantic search needs `embed_query` at request time. Calling the worker for each query
+  would add a queue round trip and a new IPC path for no gain at this scale.
+- **How:** one `BgeEmbeddings` per api process, loaded lazily on the first semantic query, so
+  keyword-only use never loads it.
+- **Measured (this laptop, Compose):** api 120.7 MiB at start → 314.4 MiB after the first semantic
+  query (~+194 MiB); first query embed 761 ms (model load), then ~16–22 ms per query.
+- **Cost on t4g.small (2 GiB):** api ~315 MiB + worker up to ~530 MB while indexing + Postgres +
+  Caddy. Indexing happens locally before deployment (ADR-011), so in production the worker is
+  mostly idle. If memory is still too tight, ADR-011's fallback (worker inside the api process,
+  one model copy) applies. To be measured on the instance in M8.

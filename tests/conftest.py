@@ -18,17 +18,19 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from langchain_core.embeddings import Embeddings
 from sqlalchemy import URL, Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.auth.security import create_access_token, hash_password
 from backend.config import Settings, get_settings
-from backend.database.models import Document, Organization, Role, User
+from backend.database.models import Chunk, Document, Organization, Role, User
 from backend.database.session import get_db
 from backend.ingestion.model_files import ensure_model_files
 from backend.ingestion.splitting import TokenAwareSplitter
 from backend.ingestion.tokens import BgeTokenCounter
 from backend.main import create_app
+from tests.fakes import FakeEmbeddings
 
 TEST_PASSWORD = "correct horse battery staple"
 
@@ -169,3 +171,40 @@ def committed_sessions(test_engine: Engine) -> Iterator[sessionmaker[Session]]:
     yield sessionmaker(bind=test_engine, expire_on_commit=False)
     with test_engine.begin() as conn:
         conn.execute(text("TRUNCATE organizations CASCADE"))
+
+
+# ---------- M3: retrieval fixtures ----------
+
+MakeChunk = Callable[..., Chunk]
+
+
+@pytest.fixture
+def make_chunk(db: Session) -> MakeChunk:
+    """Insert an indexed chunk; embedded with FakeEmbeddings unless an embedder is given."""
+    counters: dict[uuid.UUID, int] = {}
+
+    def _make(
+        doc: Document,
+        text: str,
+        *,
+        embedder: Embeddings | None = None,
+        page: int | None = None,
+        section: str | None = None,
+    ) -> Chunk:
+        index = counters.get(doc.id, 0)
+        counters[doc.id] = index + 1
+        chunk = Chunk(
+            organization_id=doc.organization_id,
+            document_id=doc.id,
+            chunk_index=index,
+            text=text,
+            page=page,
+            section=section,
+            token_count=len(text.split()),
+            embedding=(embedder or FakeEmbeddings()).embed_documents([text])[0],
+        )
+        db.add(chunk)
+        db.flush()
+        return chunk
+
+    return _make

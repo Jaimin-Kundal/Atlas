@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class LoginRequest(BaseModel):
@@ -74,3 +75,50 @@ class JobOut(BaseModel):
     last_error: str | None
     created_at: datetime
     updated_at: datetime
+
+
+# ---------- M3: retrieval ----------
+
+QueryText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class RetrieveRequest(BaseModel):
+    # Unknown fields are rejected: in particular, a client cannot pass an organization_id.
+    model_config = ConfigDict(extra="forbid")
+
+    query: QueryText
+    method: Literal["keyword", "semantic", "hybrid"] = "hybrid"
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class RetrievedChunkOut(BaseModel):
+    rank: int
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    source_id: str
+    source_url: str | None
+    title: str
+    page: int | None
+    section: str | None
+    excerpt: str
+    score: float = Field(
+        description="keyword: ts_rank_cd; semantic: cosine similarity; hybrid: RRF score. "
+        "Not comparable across methods."
+    )
+    keyword_rank: int | None
+    semantic_rank: int | None
+
+
+class RetrievalTimings(BaseModel):
+    embed_ms: float | None
+    keyword_ms: float | None
+    semantic_ms: float | None
+    fusion_ms: float | None
+    total_ms: float
+
+
+class RetrieveResponse(BaseModel):
+    query: str
+    method: str
+    results: list[RetrievedChunkOut]
+    timings: RetrievalTimings

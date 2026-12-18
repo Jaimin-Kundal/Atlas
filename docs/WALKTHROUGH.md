@@ -536,4 +536,181 @@ id order, which is effectively random.
 
 ## M3: Retrieval
 
-Written when M3 is implemented.
+### Data flow
+
+```
+POST /retrieve {query, method, top_k}          (backend/api/retrieve.py)
+   └─ CurrentTenant: org from the verified token + DB user (never from the body: extra="forbid")
+   └─ service.retrieve                           (backend/retrieval/service.py)
+        ├─ semantic/hybrid: count tokens (prefix + query) ≤ 510, else 422
+        ├─ keyword:  keyword.search  → top 20 ChunkHits  (FTS, english + simple, ts_rank_cd)
+        ├─ semantic: embed_query → semantic.search → top 20 ChunkHits (exact cosine, pgvector)
+        ├─ hybrid:   reciprocal_rank_fusion(keyword ids, semantic ids) → top_k
+        └─ timings: perf_counter around each stage
+   └─ response: rank, chunk/document IDs, source, title, page/section, excerpt, score, per-list ranks
+```
+
+Every SQL statement has `WHERE c.organization_id = :organization_id`, and the value always comes
+from `TenantContext`. What is searchable is decided by the chunks table alone: a document has
+chunks only after a successful indexing run, and a re-index swaps them atomically (M2), so there
+is no extra filter on document status.
+
+### `backend/retrieval/hits.py`: one row shape for both methods
+`ChunkHit` carries what the response and M4 need: chunk and document IDs, source ID/URL, title,
+page, section, full text and a `score`. The score's meaning depends on the method (ts_rank_cd vs
+cosine similarity) and the two are **not comparable**, which is the whole reason hybrid fuses ranks
+instead of scores.
+
+### `backend/retrieval/keyword.py`: full-text search (yours to review)
+
+```sql
+WITH q AS (
+    SELECT websearch_to_tsquery('english', :query) AS english,   -- (1)
+           websearch_to_tsquery('simple', :query) AS simple
+)
+SELECT c.id AS chunk_id, c.document_id, d.source_id, d.source_url, d.title,
+       c.page, c.section, c.text,
+       ts_rank_cd(c.fts_english, q.english) + ts_rank_cd(c.fts_simple, q.simple) AS score  -- (2)
+FROM q, chunks AS c
+JOIN documents AS d ON d.organization_id = c.organization_id AND d.id = c.document_id  -- (3)
+WHERE c.organization_id = :organization_id                                             -- (4)
+  AND (c.fts_english @@ q.english OR c.fts_simple @@ q.simple)                         -- (5)
+ORDER BY score DESC, c.id                                                              -- (6)
+LIMIT :limit
+```
+
+1. The query text is parsed **twice**. `english` stems words and drops stopwords ("deploying
+   models" → `'deploy' & 'model'`); `simple` keeps every word as written. `websearch_to_tsquery`
+   never raises on user input: quotes make phrases, `or` is OR, everything else is AND. The CTE
+   computes both once instead of per row.
+2. `ts_rank_cd` (cover density) rewards chunks where the query terms appear close together. A
+   column that doesn't match contributes 0, so a chunk that matches both ways ranks higher. This
+   is not BM25: no IDF, no length saturation.
+3. The join brings in title and source. Joining on **both** organization and document ID
+   mirrors the composite foreign key, so this join can never cross tenants.
+4. **The tenant predicate.** Bound from `tenant.organization_id`, never from the request.
+   Removing it makes the keyword and hybrid canary tests fail (checked).
+5. A chunk matches if either column matches. Both columns have GIN indexes (M1). `EXPLAIN` on
+   the live corpus shows a `BitmapOr` of both index scans, then the tenant filter on the
+   matching rows only, so Postgres doesn't read every chunk.
+6. `c.id` breaks score ties, so the same query always returns the same order (RRF depends on
+   stable ranks).
+
+`to_search_text()` removes dashes at the start of a word before the query reaches Postgres.
+`websearch_to_tsquery` treats `-word` as NOT, so `-verbose` would return every chunk *without*
+"verbose". Hyphens inside words (`ibm-watsonx-ai`) are untouched. If nothing is left (`--`,
+blank), the function returns `[]` without querying.
+
+**Complexity:** GIN lookups per query term, then ranking only the matching rows; sorting is over
+the matches (top-N heap with `LIMIT`).
+
+### `backend/retrieval/semantic.py`: vector search (yours to review)
+
+```sql
+SELECT c.id AS chunk_id, ..., c.embedding <=> CAST(:query_vector AS vector) AS distance  -- (1)
+FROM chunks AS c
+JOIN documents AS d ON d.organization_id = c.organization_id AND d.id = c.document_id
+WHERE c.organization_id = :organization_id                                              -- (2)
+ORDER BY distance, c.id                                                                 -- (3)
+LIMIT :limit
+```
+
+1. `<=>` is pgvector's cosine distance (0 = same direction). Vectors are L2-normalized (M2), so
+   this equals `1 - dot product`; Python turns it into similarity `1 - distance` for the
+   response. `bindparam(..., type_=Vector(384))` sends the list as a pgvector literal; the
+   `CAST` makes the type explicit.
+2. **The tenant predicate**, same rule as keyword. Removing it makes the semantic and hybrid
+   canary tests fail (checked).
+3. Nearest first; `c.id` breaks exact ties.
+
+**Why exact and not HNSW (ADR-006):** there is no ANN index on `embedding`, so Postgres computes
+the distance for every chunk of the tenant and returns the true top 20. An HNSW index searches
+approximately *first* and filters by tenant *afterwards*, so a small tenant could get fewer than
+20 results. A wrong-length vector is rejected in Python before any SQL runs.
+
+**Complexity:** O(chunks of the tenant × 384) per query: a linear scan (~10–20k chunks here).
+
+### `backend/retrieval/rrf.py`: Reciprocal Rank Fusion (yours to review)
+
+```python
+ranks: dict[uuid.UUID, dict[str, int]] = {}
+for name, chunk_ids in ranked_lists.items():                          # (1)
+    for rank, chunk_id in enumerate(chunk_ids, start=1):              # (2)
+        ranks.setdefault(chunk_id, {}).setdefault(name, rank)         # (3)
+
+fused = [
+    FusedHit(chunk_id, math.fsum(1 / (k + r) for r in per_list.values()), per_list)  # (4)
+    for chunk_id, per_list in ranks.items()
+]
+fused.sort(key=lambda hit: (-hit.score, hit.chunk_id))                # (5)
+return fused if top_n is None else fused[:top_n]                     # (6)
+```
+
+1. Input is a mapping `{"keyword": [ids...], "semantic": [ids...]}`, each list best first. The
+   names are kept so the response can show `keyword_rank` and `semantic_rank`.
+2. Ranks start at **1**, as in the formula `1 / (k + rank)`.
+3. Collects, per chunk, its rank in each list. The outer `setdefault` merges a chunk that
+   appears in both lists (**dedup across lists**). The inner `setdefault` keeps the **first**
+   rank if a list repeats a chunk (**dedup within a list**). A list that doesn't contain the
+   chunk simply has no entry, so it **contributes 0**.
+4. The score is the sum of `1/(k + rank)` over the lists that contain the chunk; `k = 60`. With
+   k = 60, rank 1 vs rank 2 is 1/61 vs 1/62, so being found by both methods beats being first in
+   only one (2 × ~1/61 > 1/61). `math.fsum` adds exactly, so a chunk with ranks (1, 2) and one
+   with ranks (2, 1) get bit-identical scores and tie properly.
+5. Highest score first; **ties broken by chunk ID**, so the output doesn't depend on input order
+   (tested with swapped inputs).
+6. `top_n` keeps the best 5 by default (the starting context for M4).
+
+**Example** (`test_hand_computed_scores_and_order`): keyword `[A, B, C]`, semantic `[B, D]`
+→ B = 1/62 + 1/61 ≈ 0.03252, A = 1/61 ≈ 0.01639, D = 1/62 ≈ 0.01613, C = 1/63 ≈ 0.01587, so
+the order is B, A, D, C.
+
+**Complexity:** O(n log n) for n unique chunks (at most 40 here).
+
+### `backend/retrieval/service.py`: putting it together
+- `Method` is `keyword | semantic | hybrid`.
+- For semantic/hybrid, the query **with the BGE prefix** is token-counted first; over 510
+  raises `QueryTooLongError` (→ 422). Otherwise fastembed would truncate silently. Keyword
+  queries don't touch the model, so they skip the check and never load it.
+- Each stage is timed with `time.perf_counter()`: `embed_ms`, `keyword_ms`, `semantic_ms`,
+  `fusion_ms`, plus `total_ms` around everything. Stages that don't run are `None`.
+- Keyword or semantic alone: the first `top_k` of that list, with the method's own score.
+- Hybrid: both lists (20 candidates each) → RRF → `top_k`; the score is the RRF score. Each
+  result also carries its rank in each list (`None` if absent), which makes fusion explainable
+  in the UI and the benchmark.
+- Candidates (20) and k (60) come from settings (`RETRIEVAL_CANDIDATES`, `RRF_K`), so M6 can vary
+  them without code changes.
+
+### API: `backend/api/retrieve.py`, `schemas.py`, `deps.py`
+- `RetrieveRequest` has `extra="forbid"`: a body with `organization_id` is a 422, not silently
+  ignored. `query` is stripped, 1–1,000 characters; `top_k` 1–20; `method` defaults to hybrid.
+- The endpoint takes `CurrentTenant`, so any logged-in member can search their own organization
+  (search is read-only); 401 without a token.
+- `get_query_embedder()` creates one `BgeEmbeddings` per process; the model loads lazily on the
+  first semantic query (761 ms once, then ~16–22 ms per query, measured live). Tests override it
+  with `FakeEmbeddings`.
+- `get_query_token_counter()` loads only the tokenizer.
+- `make_excerpt()` shortens the chunk to 400 characters at a word boundary, for display only;
+  the full text stays in the database for M4.
+
+### Tests (49 new, 145 in total)
+- `test_rrf.py` (8, pure Python): the RRF rules above.
+- `test_retrieval.py` (22, real Postgres, fake embeddings): identifier, stemming, `-verbose`,
+  `--all`, double-match ranking, empty/stopword queries, cosine order and score, dimension check,
+  hybrid fusion with per-list ranks, a canary per mode, query length, timings.
+- `test_retrieve_api.py` (17): 401, response shape per mode, a canary per mode over HTTP,
+  `organization_id` in the body → 422, validation, token limit, `top_k`, excerpts.
+- `test_retrieval_quality.py` (2, **real model**): identifier by keyword; paraphrase missed by
+  keyword and found by semantic and hybrid.
+
+Mutations checked (each must make a test fail): no tenant predicate in keyword SQL, no tenant
+predicate in semantic SQL, no `simple` match, no dash handling, no ID tie-break, last instead of
+first rank on duplicates.
+
+**Questions to be able to answer:**
+- Why fuse ranks and not scores? What would go wrong if you added ts_rank_cd to cosine similarity?
+- What does k = 60 do? What happens with k = 1?
+- Why can HNSW plus a tenant filter return fewer than k rows, and why doesn't exact search?
+- Why does the keyword SQL search two tsvector columns? Give a query only `simple` finds.
+- Where exactly does the organization ID come from in `POST /retrieve`, and what stops a client
+  from choosing it?

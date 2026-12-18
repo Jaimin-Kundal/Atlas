@@ -4,10 +4,10 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 2 (ingestion).** Login, tenant-scoped data model, health check, admin
-> uploads, dataset import and the indexing worker (parse → token-aware chunks → bge-small
-> embeddings) work. Search, answers and the UI are not built yet. See
-> `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
+> **Status: Milestone 3 (retrieval).** Login, tenant-scoped data model, admin uploads, dataset
+> import, the indexing worker (parse → token-aware chunks → bge-small embeddings) and retrieval
+> (keyword FTS, exact vector search, hybrid RRF) via `POST /retrieve` work. LLM answers and the
+> UI are not built yet. See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
 
@@ -40,6 +40,19 @@ uv run python -m scripts.reindex --org ibm-demo        # after a chunking or mod
 
 Re-importing unchanged documents creates nothing (content-hash dedup). Admins can also upload
 PDF, TXT, Markdown or HTML files (10 MB limit) with `POST /documents` and poll `GET /jobs/{id}`.
+
+## Search (no LLM yet)
+
+```bash
+TOKEN=...   # access_token from POST /auth/login
+curl -s http://127.0.0.1:8000/retrieve -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "connect to cloud object storage", "method": "hybrid", "top_k": 5}'
+```
+
+`method` is `keyword` (PostgreSQL full-text search, not BM25), `semantic` (bge-small + pgvector,
+exact cosine) or `hybrid` (Reciprocal Rank Fusion of both). Each result has its source, page or
+section, an excerpt, its rank in each list, and measured per-stage timings.
 
 ## Development
 

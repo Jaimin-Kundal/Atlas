@@ -72,7 +72,11 @@ def register_source(
         and doc.content_hash == content_hash
         and doc.status != DocumentStatus.FAILED.value
     ):
-        return Registration(doc, None)  # unchanged: already indexed or in progress
+        # Unchanged content: nothing to re-index. Display fields can still be corrected (e.g. a
+        # fixed title); chunks don't contain them, so this needs no job.
+        doc.title = title
+        doc.source_url = source_url
+        return Registration(doc, None)
     if doc is None:
         doc = Document(organization_id=organization_id, source_id=source_id, title=title)
         db.add(doc)

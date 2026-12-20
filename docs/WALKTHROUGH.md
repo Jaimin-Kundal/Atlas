@@ -17,6 +17,8 @@ the code changes; when they disagree, the code wins and this file gets fixed.
   citations, prompt-injection defence, `POST /search`
 - [M5: Security and reliability](#m5-security-and-reliability): access matrix, quotas,
   signed source links, delete, limits
+- [M6: Full corpus and benchmark](#m6-full-corpus-and-benchmark): metrics, gold coverage,
+  reproduction, threshold re-check
 
 ---
 
@@ -1011,3 +1013,139 @@ differs, so an attacker can't guess a signature byte by byte from response times
 - Why is uploaded HTML never shown inline?
 - A member gets 403 on `DELETE` for another tenant's document. Why doesn't that leak anything?
 - What would happen to a route added without a `ROUTES` entry?
+
+---
+
+## M6: Full corpus and benchmark
+
+### Pipeline
+
+```
+evaluation/reproduce.py                    (one command, separate atlas_bench DB + storage)
+  1 drop/create atlas_bench, wipe data/bench_storage
+  2 alembic upgrade head
+  3 scripts.seed_demo
+  4 scripts.import_datasets ibm --sample all ; wix --sample bench   (pinned revisions, seed 13)
+  5 backend.workers.ingest --until-empty
+  6 evaluation.benchmark --split test (and --split tuning)
+       for each workspace: load questions → gold coverage check (stop if any gold doc missing)
+       for each method: 1 untimed warm-up → each question: retrieve(depth 40) → chunks → documents
+                         → Recall@5/@10, MRR@10, nDCG@10 → per-query rows
+       summarize: means + bootstrap 95% intervals, P50/P95 latency → evaluation/results/<run>/
+```
+
+Every step after the database setup runs as `python -m ...` with only `POSTGRES_DB` and
+`LOCAL_STORAGE_ROOT` changed, so the benchmark exercises the same code as normal operation.
+
+### `scripts/import_datasets.py` (M6 additions)
+- `clean_title()`: some IBM rows have the literal title `{{ document.title.text }}`; it falls
+  back to the document's first Markdown heading.
+- `select_wix_questions(seed, corpus_ids)`: from the 200 expert-written questions whose gold
+  articles exist, `random.Random(13).sample(..., 50)`; the first 20 become `dev`, the rest `test`.
+  Each entry stores the dataset row, the question's SHA-256 and the gold article IDs, written to
+  `evaluation/manifests/wix_questions.json`.
+- `load_wix(sample="bench")`: the gold articles of those 50 questions plus seeded distractors
+  up to 500 articles.
+
+### `evaluation/questions.py`
+One `Question` type for both datasets: `id`, `split`, `text`, `gold_ids`, `reference_answer`.
+IBM comes straight from the dataset's splits; Wix from the manifest, with the hash check.
+`TUNING_SPLITS` (`train`, `dev`) and `TEST_SPLITS` (`test`) are the only split names the scripts
+use, so the calibration script physically can't ask for test questions.
+
+### `evaluation/metrics.py` (yours to review)
+
+```python
+def doc_ranking(chunk_doc_ids):                       # (1)
+    return list(dict.fromkeys(chunk_doc_ids))
+
+def recall_at(ranked_docs, gold, k):                  # (2)
+    return len(set(ranked_docs[:k]) & set(gold)) / len(set(gold))
+
+def mrr_at(ranked_docs, gold, k=10):                  # (3)
+    for rank, doc in enumerate(ranked_docs[:k], start=1):
+        if doc in gold:
+            return 1 / rank
+    return 0.0
+
+def ndcg_at(ranked_docs, gold, k=10):                 # (4)
+    dcg = sum(1 / math.log2(rank + 1)
+              for rank, doc in enumerate(ranked_docs[:k], start=1) if doc in gold)
+    ideal = sum(1 / math.log2(rank + 1) for rank in range(1, min(len(set(gold)), k) + 1))
+    return dcg / ideal
+```
+
+1. The search ranks **chunks**; gold answers are **documents**. `dict.fromkeys` keeps the first
+   occurrence of each document, i.e. each document gets the rank of its best chunk, and a
+   document with 3 matching chunks can't take 3 places.
+2. The fraction of gold documents found in the first k. Empty gold raises an error instead of
+   returning a free 0 or 1.
+3. Reciprocal rank of the **first** gold document; nothing in the top k gives 0.
+4. Binary relevance: each gold document at rank r adds `1/log2(r + 1)` (rank 1 adds 1, rank 3
+   adds 0.5). `ideal` is the best possible score, all gold documents at the top (capped at k),
+   so a perfect ranking scores exactly 1.0 whatever the number of gold documents.
+
+`percentile` is nearest-rank: P95 of 30 values is the 29th smallest (`ceil(0.95 × 30)`).
+`bootstrap_ci` resamples the 30 questions with replacement 2,000 times (seeded), takes each
+resample's mean, and reports the 2.5th and 97.5th percentiles of those means. It answers "how
+much would this average move with a different 30 questions of the same kind".
+
+**Complexity:** O(k) per question for each metric; the bootstrap is O(resamples × n).
+
+### `evaluation/benchmark.py`
+- `missing_gold()` → `indexed_source_ids()` (tenant-scoped: documents of *this* workspace that
+  have chunks). Any missing gold document stops the run, because it would lower every method's
+  score and look like a retrieval failure.
+- `run_question()`: `retrieve(top_k=40)` (every candidate), map each chunk to its `source_id`,
+  `doc_ranking`, score, and record the first gold rank, the top 10 documents and the measured
+  timings.
+- `summarize()` → `MethodSummary` per (dataset, split, method). `write_outputs()` writes
+  per-query JSONL/CSV, `summary.json/.md`, and `config.json` (model revision, chunking, k, depth,
+  git commit and whether the tree was dirty), `corpus.json` (document and chunk counts plus a
+  SHA-256 fingerprint of all (source ID, content hash) pairs), `machine.json`.
+
+### `scripts/calibrate_evidence.py` (updated)
+Now per workspace: IBM `train` in `ibm-demo`, Wix `dev` in `wix-demo`, plus the same 20
+off-topic questions in each. Run it against any database with `POSTGRES_DB=...`.
+
+### `evaluation/answers.py`: answer quality (M6b)
+- `pick_questions()`: 10 IBM + 10 Wix **test** questions by seed.
+- `answer_with_documents()`: the real query graph (`run_query`, hybrid, top 5), so the evidence
+  check, the prompt-injection defence and citation validation all apply; it keeps the cited
+  chunks' text for grading.
+- `answer_alone()`: the same chat model with `BASELINE_PROMPT` (question only, no sources).
+- `run()`: both conditions per question, waiting so model calls are ≥ `--spacing` s apart; a
+  failed call becomes an `error` record instead of stopping the run.
+- `write_outputs()`: everything as JSONL, a shuffled `grading_sheet.csv` without the condition, a
+  separate `grading_key.csv`, and `summary.json` (tokens, cost estimate from the verified prices,
+  P50/P95 of rag end-to-end time).
+- `write_grading_page()` → `grading.html` (template `evaluation/grading_page.html`): the sheet's
+  rows as cards with passages joined in by item, never the condition. The data is embedded as
+  JSON with every `<` escaped, rendered with `textContent` only (links only for `http(s)` URLs),
+  and a strict Content-Security-Policy blocks all network requests. Grades autosave in the
+  browser; **Download graded CSV** writes the sheet's exact columns.
+- `grade_report(run, sheet)`: joins your graded CSV with the key and counts grades (including
+  locked `error` rows) per condition and dataset; refuses to run while any row is ungraded.
+
+### `backend/ingestion/registration.py` (fix)
+Unchanged content still gets an updated title and source URL (no job), so metadata fixes like
+the IBM title reach documents that were already indexed.
+
+### Tests (16 new, 264 in total)
+- `test_metrics.py` (8): hand-computed values for every metric, including nDCG = 0.9197 for gold
+  at ranks 1 and 3, the k cap, empty-gold errors, nearest-rank percentiles, a reproducible
+  bootstrap.
+- `test_benchmark.py` (3): the coverage check (missing, registered-but-unindexed, another
+  workspace's), chunk-to-document scoring with an exact expected ranking, summaries.
+- `test_answers_eval.py` (4, fake model): both conditions, call spacing, abstention without a
+  call, no sources in the baseline prompt, recorded failures, a blind sheet, the grade report,
+  and a grading page that stays blind, can't be broken by `</script>` in an answer and locks
+  error rows.
+- `test_worker.py` (+1): a corrected title is applied on re-import without re-indexing.
+
+**Questions to be able to answer:**
+- Why collapse chunks to documents before scoring, and what goes wrong if you don't?
+- Why does nDCG divide by the ideal DCG?
+- What does the interval [0.75, 0.96] around an MRR of 0.861 tell you, and what doesn't it?
+- Why does Wix keyword search score 0, and why does that make hybrid ≈ semantic there?
+- Which questions were used to choose 0.65, and which were never looked at?

@@ -266,3 +266,28 @@ reviewed.
   version under the document's prefix. A failed file removal is logged and doesn't undo the
   delete (orphans are private). A worker indexing the document at that moment loses its job row,
   so its fenced write fails and it writes nothing (tested).
+
+## ADR-022: Benchmark protocol (M6)
+- **Corpus (user):** all 1,144 IBM documents; Wix = gold articles of 50 seeded expert questions
+  + seeded distractors = 500 articles. Pinned dataset revisions; seed 13.
+- **Splits:** IBM's own `train` (45, tuning) / `test` (30, final). WixQA has no split, so 50
+  expert questions were fixed once in `evaluation/manifests/wix_questions.json`: 20 `dev`
+  (tuning) / 30 `test` (final), each with its question's SHA-256 (checked on load).
+- **Scoring:** chunks collapsed to documents (each at its best chunk's rank) before Recall@5/@10,
+  MRR@10, nDCG@10 with binary relevance. Depth: every candidate (20 per method, up to 40 fused).
+  The run stops unless every gold document is indexed (coverage check).
+- **Uncertainty:** seeded percentile bootstrap (2,000 resamples) 95% intervals; with 30
+  questions they are wide and are always reported next to the means. A constant score gives a
+  zero-width interval, which is not certainty.
+- **Latency:** the service's measured total per query (query embedding included), single
+  process, sequential, after one untimed warm-up per method; nearest-rank P50/P95.
+- **Reproduction (user):** `python -m evaluation.reproduce` drops and recreates a separate
+  `atlas_bench` database and `data/bench_storage`, never the dev data.
+- **Finding:** keyword search (FTS, all terms required) returns nothing for 27/30 Wix test
+  questions (long, conversational) and 7/30 IBM test questions, so Wix hybrid ≈ semantic. Changing
+  keyword semantics (e.g. OR of terms) would be a new decision, measured on tuning splits only.
+- **Evidence threshold re-checked on the full corpus (tuning questions only):** from 0.62 to
+  0.66, no tuning question is wrongly abstained in either workspace, and every off-topic question
+  without a keyword match abstains; 0.65 kept (ADR-018), close to Wix's upper edge (first wrong
+  abstention at 0.67). Two "off-topic" questions (planets, tomatoes) keyword-match the large IBM
+  corpus and pass the pre-check at any threshold; for those the model must abstain.

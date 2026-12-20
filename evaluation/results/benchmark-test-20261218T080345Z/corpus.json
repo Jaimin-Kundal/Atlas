@@ -1,0 +1,12 @@
+{
+ "ibm": {
+  "documents": 1144,
+  "chunks": 4496,
+  "fingerprint_sha256": "77084e14278bd79b8a0c1b0c240571164c1e012f78480254817782b66da2a3c1"
+ },
+ "wix": {
+  "documents": 500,
+  "chunks": 1069,
+  "fingerprint_sha256": "b99dbb6bf680ad6a91b289991cb1954c27975865da3c1c24fd12e38203e322e0"
+ }
+}

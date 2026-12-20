@@ -1,0 +1,200 @@
+[
+ {
+  "dataset": "ibm",
+  "split": "train",
+  "method": "hybrid",
+  "n": 45,
+  "means": {
+   "recall@5": 0.8889,
+   "recall@10": 0.9111,
+   "mrr@10": 0.7813,
+   "ndcg@10": 0.8131
+  },
+  "ci95": {
+   "recall@5": [
+    0.7778,
+    0.9778
+   ],
+   "recall@10": [
+    0.8222,
+    0.9778
+   ],
+   "mrr@10": [
+    0.6674,
+    0.8767
+   ],
+   "ndcg@10": [
+    0.7097,
+    0.9002
+   ]
+  },
+  "latency_p50_ms": 83.8,
+  "latency_p95_ms": 96.6,
+  "embed_p50_ms": 18.3
+ },
+ {
+  "dataset": "ibm",
+  "split": "train",
+  "method": "keyword",
+  "n": 45,
+  "means": {
+   "recall@5": 0.6,
+   "recall@10": 0.6,
+   "mrr@10": 0.5015,
+   "ndcg@10": 0.5259
+  },
+  "ci95": {
+   "recall@5": [
+    0.4444,
+    0.7333
+   ],
+   "recall@10": [
+    0.4444,
+    0.7333
+   ],
+   "mrr@10": [
+    0.363,
+    0.6311
+   ],
+   "ndcg@10": [
+    0.3897,
+    0.656
+   ]
+  },
+  "latency_p50_ms": 3.9,
+  "latency_p95_ms": 11.9,
+  "embed_p50_ms": null
+ },
+ {
+  "dataset": "ibm",
+  "split": "train",
+  "method": "semantic",
+  "n": 45,
+  "means": {
+   "recall@5": 0.8889,
+   "recall@10": 0.9111,
+   "mrr@10": 0.8526,
+   "ndcg@10": 0.8668
+  },
+  "ci95": {
+   "recall@5": [
+    0.7778,
+    0.9778
+   ],
+   "recall@10": [
+    0.8222,
+    0.9778
+   ],
+   "mrr@10": [
+    0.7452,
+    0.937
+   ],
+   "ndcg@10": [
+    0.7649,
+    0.9471
+   ]
+  },
+  "latency_p50_ms": 75.5,
+  "latency_p95_ms": 85.7,
+  "embed_p50_ms": 18.5
+ },
+ {
+  "dataset": "wix",
+  "split": "dev",
+  "method": "hybrid",
+  "n": 20,
+  "means": {
+   "recall@5": 0.8833,
+   "recall@10": 0.9333,
+   "mrr@10": 0.7254,
+   "ndcg@10": 0.7642
+  },
+  "ci95": {
+   "recall@5": [
+    0.7333,
+    1.0
+   ],
+   "recall@10": [
+    0.85,
+    1.0
+   ],
+   "mrr@10": [
+    0.5658,
+    0.87
+   ],
+   "ndcg@10": [
+    0.6307,
+    0.8843
+   ]
+  },
+  "latency_p50_ms": 48.9,
+  "latency_p95_ms": 59.4,
+  "embed_p50_ms": 23.0
+ },
+ {
+  "dataset": "wix",
+  "split": "dev",
+  "method": "keyword",
+  "n": 20,
+  "means": {
+   "recall@5": 0.0,
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0
+  },
+  "ci95": {
+   "recall@5": [
+    0.0,
+    0.0
+   ],
+   "recall@10": [
+    0.0,
+    0.0
+   ],
+   "mrr@10": [
+    0.0,
+    0.0
+   ],
+   "ndcg@10": [
+    0.0,
+    0.0
+   ]
+  },
+  "latency_p50_ms": 2.0,
+  "latency_p95_ms": 2.6,
+  "embed_p50_ms": null
+ },
+ {
+  "dataset": "wix",
+  "split": "dev",
+  "method": "semantic",
+  "n": 20,
+  "means": {
+   "recall@5": 0.8833,
+   "recall@10": 0.9333,
+   "mrr@10": 0.7267,
+   "ndcg@10": 0.7651
+  },
+  "ci95": {
+   "recall@5": [
+    0.7333,
+    1.0
+   ],
+   "recall@10": [
+    0.85,
+    1.0
+   ],
+   "mrr@10": [
+    0.5683,
+    0.87
+   ],
+   "ndcg@10": [
+    0.6324,
+    0.8843
+   ]
+  },
+  "latency_p50_ms": 44.5,
+  "latency_p95_ms": 52.9,
+  "embed_p50_ms": 22.5
+ }
+]

@@ -1,0 +1,1324 @@
+{
+ "created_at": "2026-12-18T12:07:38+00:00",
+ "database": "atlas_bench",
+ "splits": {
+  "ibm": "train",
+  "wix": "dev"
+ },
+ "retrieval": {
+  "method": "hybrid",
+  "top_k": 5,
+  "candidates": 20
+ },
+ "embedding_model": "BAAI/bge-small-en-v1.5",
+ "embedding_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+ "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+ "rows": [
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What foundation models have been built by IBM?",
+   "keyword_match": true,
+   "best_similarity": 0.7966195466149137,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How can you ensure the removal of harmful content when utilizing foundation models in the Prompt Lab?",
+   "keyword_match": false,
+   "best_similarity": 0.7922000885009766,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "When to tune a foundation model?",
+   "keyword_match": true,
+   "best_similarity": 0.907980284808304,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How do I avoid generating personal information with foundation models?",
+   "keyword_match": true,
+   "best_similarity": 0.8532362492821365,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What Python libraries are available for interacting with IBM Watson Machine Learning AutoAI experiments, and what are their respective functionalities?",
+   "keyword_match": false,
+   "best_similarity": 0.8680764279456649,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the steps involved in configuring the watsonx platform for an organization's use?",
+   "keyword_match": false,
+   "best_similarity": 0.8492606282234192,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is the difference between fine-tuning and prompt-tuning foundation models?",
+   "keyword_match": true,
+   "best_similarity": 0.88095229154541,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How are words mapped to tokens?",
+   "keyword_match": true,
+   "best_similarity": 0.8203934568518514,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the different types of joins that can be performed in Data Refinery?",
+   "keyword_match": false,
+   "best_similarity": 0.8110751751385685,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How can you edit the sample size in Data Refinery?",
+   "keyword_match": true,
+   "best_similarity": 0.8813905715942445,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What information is needed to create a Watson Query connection?",
+   "keyword_match": false,
+   "best_similarity": 0.8808887529902922,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How do you mark a Jupyter notebook as trusted?",
+   "keyword_match": true,
+   "best_similarity": 0.7240131548654877,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is the purpose of the Data Audit node in SPSS Modeler?",
+   "keyword_match": false,
+   "best_similarity": 0.8330152531275319,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What information is needed to create a connection to Db2 Warehouse?",
+   "keyword_match": false,
+   "best_similarity": 0.9052253039248382,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is optimization?",
+   "keyword_match": true,
+   "best_similarity": 0.6899925675985985,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a Jupyter Notebook?",
+   "keyword_match": true,
+   "best_similarity": 0.7655758857727051,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is an algorithm?",
+   "keyword_match": true,
+   "best_similarity": 0.6972568242924462,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a resource group in IAM?",
+   "keyword_match": true,
+   "best_similarity": 0.7839172611285903,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the different types of classification algorithms that can be used to train a custom classification model?",
+   "keyword_match": true,
+   "best_similarity": 0.8117951042530017,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a confusion matrix?",
+   "keyword_match": true,
+   "best_similarity": 0.7639036406249896,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a visualization?",
+   "keyword_match": true,
+   "best_similarity": 0.6997438669204712,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How do I assign roles to enable access to Cloud Object Storage?",
+   "keyword_match": true,
+   "best_similarity": 0.8752148747444153,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the different methods for imputing missing data in binary classification, multiclass classification, or regression experiments?",
+   "keyword_match": true,
+   "best_similarity": 0.9071629102729033,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a candlestick chart?",
+   "keyword_match": true,
+   "best_similarity": 0.8930089473724429,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a Jupyter notebook?",
+   "keyword_match": true,
+   "best_similarity": 0.7655758857727051,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a time series model?",
+   "keyword_match": true,
+   "best_similarity": 0.7953789234161377,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the benefits of using scripting in SPSS Modeler?",
+   "keyword_match": false,
+   "best_similarity": 0.8815686632137694,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is temperature in a generative model?",
+   "keyword_match": true,
+   "best_similarity": 0.6845436316184607,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is Watson OpenScale?",
+   "keyword_match": true,
+   "best_similarity": 0.7785794138908442,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a weight in an AI model?",
+   "keyword_match": true,
+   "best_similarity": 0.7196941375732473,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is the difference between traditional AI models and foundation models?",
+   "keyword_match": true,
+   "best_similarity": 0.9230165481567383,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is the difference between the Symmetric Mean Absolute Percentage Error (SMAPE) and the Root Mean Squared Error (RMSE) metrics?",
+   "keyword_match": false,
+   "best_similarity": 0.8339358568191587,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How can you monitor the progress of a federated learning experiment?",
+   "keyword_match": true,
+   "best_similarity": 0.8550497379869394,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is RFM analysis?",
+   "keyword_match": true,
+   "best_similarity": 0.7526508197978387,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a knowledge base?",
+   "keyword_match": true,
+   "best_similarity": 0.77251192658998,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How do you edit, duplicate, insert, or delete a step in Data Refinery?",
+   "keyword_match": true,
+   "best_similarity": 0.9019586385463872,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is an Analysis node in SPSS modeler?",
+   "keyword_match": true,
+   "best_similarity": 0.8183040618896484,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How do you save a Data Refinery flow?",
+   "keyword_match": true,
+   "best_similarity": 0.8988901557522749,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the different methods for tuning foundation models?",
+   "keyword_match": true,
+   "best_similarity": 0.8788484786568321,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How can I export the data from a Data Refinery flow to a CSV file?",
+   "keyword_match": true,
+   "best_similarity": 0.9048807621002197,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "How do I import a space or a project to a new deployment space?",
+   "keyword_match": true,
+   "best_similarity": 0.8575070585306267,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is the purpose of the Feature Selection node?",
+   "keyword_match": true,
+   "best_similarity": 0.8013056753509489,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is a Pareto chart?",
+   "keyword_match": true,
+   "best_similarity": 0.829538061875531,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What are the four main areas of Watson OpenScale?",
+   "keyword_match": true,
+   "best_similarity": 0.802562188949456,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "tuning",
+   "question": "What is artificial intelligence?",
+   "keyword_match": true,
+   "best_similarity": 0.7214987923054811,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What is the boiling point of water at sea level?",
+   "keyword_match": false,
+   "best_similarity": 0.6033140184470437,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "Who wrote Pride and Prejudice?",
+   "keyword_match": false,
+   "best_similarity": 0.4556623750135451,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How many players are on a football team?",
+   "keyword_match": false,
+   "best_similarity": 0.5778683423995972,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What is the capital of Australia?",
+   "keyword_match": false,
+   "best_similarity": 0.47457913978633726,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How do I bake sourdough bread?",
+   "keyword_match": false,
+   "best_similarity": 0.5965957641601562,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What year did the Berlin Wall fall?",
+   "keyword_match": false,
+   "best_similarity": 0.5459727211586455,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How tall is Mount Everest?",
+   "keyword_match": false,
+   "best_similarity": 0.5188007509351003,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What is the best way to train a puppy?",
+   "keyword_match": false,
+   "best_similarity": 0.5965897263112769,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "Which planet has the most moons?",
+   "keyword_match": true,
+   "best_similarity": 0.7160680294036865,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How do I change a flat bicycle tire?",
+   "keyword_match": false,
+   "best_similarity": 0.5733845404799148,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What are the rules of chess castling?",
+   "keyword_match": false,
+   "best_similarity": 0.5939037799835247,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "Who painted the Mona Lisa?",
+   "keyword_match": false,
+   "best_similarity": 0.46416339705427057,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How long should I boil an egg?",
+   "keyword_match": false,
+   "best_similarity": 0.5790153663470181,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What is the population of Tokyo?",
+   "keyword_match": false,
+   "best_similarity": 0.5074175596237183,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How do vaccines work?",
+   "keyword_match": false,
+   "best_similarity": 0.5768362375302639,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What is the plot of Hamlet?",
+   "keyword_match": false,
+   "best_similarity": 0.5381180047988892,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How do I knit a scarf?",
+   "keyword_match": false,
+   "best_similarity": 0.5752539977582702,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "What causes the northern lights?",
+   "keyword_match": false,
+   "best_similarity": 0.5546827912330627,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "Which wine goes well with salmon?",
+   "keyword_match": false,
+   "best_similarity": 0.5524185299873352,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "ibm",
+   "kind": "off_topic_synthetic",
+   "question": "How do I grow tomatoes on a balcony?",
+   "keyword_match": true,
+   "best_similarity": 0.7667363743028878,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "Im encountering an error with Wix Payments regarding region or currency.",
+   "keyword_match": true,
+   "best_similarity": 0.8177303806898342,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "Im having trouble finding the payments section in my Wix dashboard to refund a recurring payment made through Wix Payments.",
+   "keyword_match": false,
+   "best_similarity": 0.809248352326404,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I want to completely remove the login bar and anything associated with it from my site.",
+   "keyword_match": false,
+   "best_similarity": 0.6721971235334019,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "Im having a glitch on my site where the text on one of my menu items wont update.",
+   "keyword_match": false,
+   "best_similarity": 0.7243808507919312,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I need help processing a refund for a recurring payment made by one of my customers through Wix Payments.",
+   "keyword_match": false,
+   "best_similarity": 0.8442841423834608,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "How can I edit a published website?",
+   "keyword_match": true,
+   "best_similarity": 0.7688674926757812,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I would like to know the cost of 1 business starter Google Workspace email.",
+   "keyword_match": false,
+   "best_similarity": 0.8111272341684839,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I am unable to open the Wix Editor on Google Chrome, even in incognito mode. This issue persists across different devices.",
+   "keyword_match": false,
+   "best_similarity": 0.8401899242514341,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I want to change the header background to black when scrolling in Wix Editor.",
+   "keyword_match": false,
+   "best_similarity": 0.7867800104719441,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I would like to know how to set up a policy agreement checkbox during checkout in Wix Stores.",
+   "keyword_match": false,
+   "best_similarity": 0.737676457305167,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I would like to change the text size.",
+   "keyword_match": false,
+   "best_similarity": 0.7898302549022602,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I want to customize the email template for my thank you emails in automations.",
+   "keyword_match": false,
+   "best_similarity": 0.7932923189750098,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I need to grant a developer access to our Wix site to integrate the Beam payment method. Im unsure about the specific permissions I should grant to ensure the sites safety.",
+   "keyword_match": false,
+   "best_similarity": 0.7624140523425323,
+   "gold_in_top5": false
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I received a manual payment from the pay button and I am unable to see the payment history.",
+   "keyword_match": false,
+   "best_similarity": 0.7200973463116508,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I need help with setting up two different emails on my website. One for receiving order invoices and the other for general inquiries. Im specifically looking for guidance on how to set the email address for order confirmations in the Business Info section of my sites settings.",
+   "keyword_match": false,
+   "best_similarity": 0.7436764683530623,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I want to know if theres a way to hide a page on my website but still send a link for people to access it.",
+   "keyword_match": false,
+   "best_similarity": 0.7396174448842602,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I would like to download the reports of my website visits from December 15 to January 15.",
+   "keyword_match": false,
+   "best_similarity": 0.6640050807002247,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "Im having trouble resizing the gallery widget in the desktop editor.",
+   "keyword_match": false,
+   "best_similarity": 0.786131096712883,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "I am trying to verify my domain with Google Workspace. I need to add a TXT record to my domains DNS settings. I have confirmed that my domain is connected to Wix via pointing. What to do now?",
+   "keyword_match": false,
+   "best_similarity": 0.9257475137710571,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "tuning",
+   "question": "The picture on my mobile site is dark. Its a standalone image that was carried over from my desktop site. I need guidance on adjusting the image settings for my mobile site.",
+   "keyword_match": false,
+   "best_similarity": 0.7417299968519809,
+   "gold_in_top5": true
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What is the boiling point of water at sea level?",
+   "keyword_match": false,
+   "best_similarity": 0.5515094563814839,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "Who wrote Pride and Prejudice?",
+   "keyword_match": false,
+   "best_similarity": 0.38442896650943414,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How many players are on a football team?",
+   "keyword_match": false,
+   "best_similarity": 0.5035021901130676,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What is the capital of Australia?",
+   "keyword_match": false,
+   "best_similarity": 0.5385650396347046,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How do I bake sourdough bread?",
+   "keyword_match": false,
+   "best_similarity": 0.5457937717437744,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What year did the Berlin Wall fall?",
+   "keyword_match": false,
+   "best_similarity": 0.4831983303070586,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How tall is Mount Everest?",
+   "keyword_match": false,
+   "best_similarity": 0.5235372625727298,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What is the best way to train a puppy?",
+   "keyword_match": false,
+   "best_similarity": 0.5710456201122539,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "Which planet has the most moons?",
+   "keyword_match": false,
+   "best_similarity": 0.46955958008766174,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How do I change a flat bicycle tire?",
+   "keyword_match": false,
+   "best_similarity": 0.6178857868279753,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What are the rules of chess castling?",
+   "keyword_match": false,
+   "best_similarity": 0.5739676869482717,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "Who painted the Mona Lisa?",
+   "keyword_match": false,
+   "best_similarity": 0.4745773703363726,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How long should I boil an egg?",
+   "keyword_match": false,
+   "best_similarity": 0.5512801840519872,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What is the population of Tokyo?",
+   "keyword_match": false,
+   "best_similarity": 0.501590400839425,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How do vaccines work?",
+   "keyword_match": false,
+   "best_similarity": 0.57967209815979,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What is the plot of Hamlet?",
+   "keyword_match": false,
+   "best_similarity": 0.4482911557977711,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How do I knit a scarf?",
+   "keyword_match": false,
+   "best_similarity": 0.5800193297874539,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "What causes the northern lights?",
+   "keyword_match": false,
+   "best_similarity": 0.5315689444541931,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "Which wine goes well with salmon?",
+   "keyword_match": false,
+   "best_similarity": 0.46222374995563364,
+   "gold_in_top5": null
+  },
+  {
+   "dataset": "wix",
+   "kind": "off_topic_synthetic",
+   "question": "How do I grow tomatoes on a balcony?",
+   "keyword_match": false,
+   "best_similarity": 0.5229058265686035,
+   "gold_in_top5": null
+  }
+ ],
+ "thresholds": {
+  "ibm": [
+   {
+    "threshold": 0.4,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 0
+   },
+   {
+    "threshold": 0.41,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 0
+   },
+   {
+    "threshold": 0.42,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 0
+   },
+   {
+    "threshold": 0.43,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 0
+   },
+   {
+    "threshold": 0.44,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 0
+   },
+   {
+    "threshold": 0.45,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 0
+   },
+   {
+    "threshold": 0.46,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 1
+   },
+   {
+    "threshold": 0.47,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 2
+   },
+   {
+    "threshold": 0.48,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 3
+   },
+   {
+    "threshold": 0.49,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 3
+   },
+   {
+    "threshold": 0.5,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 3
+   },
+   {
+    "threshold": 0.51,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 4
+   },
+   {
+    "threshold": 0.52,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 5
+   },
+   {
+    "threshold": 0.53,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 5
+   },
+   {
+    "threshold": 0.54,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 6
+   },
+   {
+    "threshold": 0.55,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 7
+   },
+   {
+    "threshold": 0.56,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 9
+   },
+   {
+    "threshold": 0.57,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 9
+   },
+   {
+    "threshold": 0.58,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 14
+   },
+   {
+    "threshold": 0.59,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 14
+   },
+   {
+    "threshold": 0.6,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 17
+   },
+   {
+    "threshold": 0.61,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.62,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.63,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.64,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.65,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.66,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.67,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.68,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.69,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.7,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.71,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.72,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.73,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.74,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.75,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.76,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.77,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.78,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.79,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.8,
+    "tuning_wrongly_abstained": 1,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.81,
+    "tuning_wrongly_abstained": 1,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.82,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.83,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.84,
+    "tuning_wrongly_abstained": 4,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.85,
+    "tuning_wrongly_abstained": 5,
+    "off_topic_abstained": 18
+   }
+  ],
+  "wix": [
+   {
+    "threshold": 0.4,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 1
+   },
+   {
+    "threshold": 0.41,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 1
+   },
+   {
+    "threshold": 0.42,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 1
+   },
+   {
+    "threshold": 0.43,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 1
+   },
+   {
+    "threshold": 0.44,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 1
+   },
+   {
+    "threshold": 0.45,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 2
+   },
+   {
+    "threshold": 0.46,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 2
+   },
+   {
+    "threshold": 0.47,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 4
+   },
+   {
+    "threshold": 0.48,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 5
+   },
+   {
+    "threshold": 0.49,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 6
+   },
+   {
+    "threshold": 0.5,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 6
+   },
+   {
+    "threshold": 0.51,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 8
+   },
+   {
+    "threshold": 0.52,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 8
+   },
+   {
+    "threshold": 0.53,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 10
+   },
+   {
+    "threshold": 0.54,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 12
+   },
+   {
+    "threshold": 0.55,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 13
+   },
+   {
+    "threshold": 0.56,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 15
+   },
+   {
+    "threshold": 0.57,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 15
+   },
+   {
+    "threshold": 0.58,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 18
+   },
+   {
+    "threshold": 0.59,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 19
+   },
+   {
+    "threshold": 0.6,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 19
+   },
+   {
+    "threshold": 0.61,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 19
+   },
+   {
+    "threshold": 0.62,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.63,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.64,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.65,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.66,
+    "tuning_wrongly_abstained": 0,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.67,
+    "tuning_wrongly_abstained": 1,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.68,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.69,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.7,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.71,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.72,
+    "tuning_wrongly_abstained": 2,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.73,
+    "tuning_wrongly_abstained": 4,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.74,
+    "tuning_wrongly_abstained": 6,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.75,
+    "tuning_wrongly_abstained": 8,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.76,
+    "tuning_wrongly_abstained": 8,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.77,
+    "tuning_wrongly_abstained": 9,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.78,
+    "tuning_wrongly_abstained": 9,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.79,
+    "tuning_wrongly_abstained": 12,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.8,
+    "tuning_wrongly_abstained": 13,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.81,
+    "tuning_wrongly_abstained": 14,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.82,
+    "tuning_wrongly_abstained": 15,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.83,
+    "tuning_wrongly_abstained": 15,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.84,
+    "tuning_wrongly_abstained": 15,
+    "off_topic_abstained": 20
+   },
+   {
+    "threshold": 0.85,
+    "tuning_wrongly_abstained": 17,
+    "off_topic_abstained": 20
+   }
+  ]
+ }
+}

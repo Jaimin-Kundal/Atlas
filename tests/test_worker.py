@@ -137,6 +137,32 @@ def test_reimporting_identical_content_creates_nothing(
         assert db.scalar(select(func.count()).select_from(Chunk)) == before
 
 
+def test_reimport_with_a_corrected_title_updates_it_without_reindexing(
+    committed_sessions: Sessions, org_id: uuid.UUID
+) -> None:
+    """Found in M6: the IBM title fix didn't reach documents whose content was unchanged."""
+    storage = MemoryStorage()
+    first = register(committed_sessions, storage, org_id, b"Same text.", source_id="doc-t")
+    with committed_sessions() as db:
+        reg = register_source(
+            db,
+            storage,
+            organization_id=org_id,
+            source_id="doc-t",
+            title="Corrected title",
+            data=b"Same text.",
+            ext=".txt",
+            max_attempts=3,
+            source_url="https://example.test/t",
+        )
+        db.commit()
+    assert reg.deduplicated  # no new job: the content is the same
+    with committed_sessions() as db:
+        doc = db.get_one(Document, first.document.id)
+        assert (doc.title, doc.source_url) == ("Corrected title", "https://example.test/t")
+        assert db.scalar(select(func.count()).select_from(IngestionJob)) == 1
+
+
 def test_changed_content_replaces_chunks_atomically(
     committed_sessions: Sessions,
     org_id: uuid.UUID,

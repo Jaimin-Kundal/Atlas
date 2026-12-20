@@ -1,0 +1,423 @@
+{
+ "dataset": "Wix/WixQA",
+ "config": "wixqa_expertwritten",
+ "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+ "seed": 13,
+ "usable_questions": 200,
+ "dev": [
+  {
+   "id": "wix-expert-66",
+   "row": 66,
+   "question_sha256": "17a15d934abd20124f76d8cef0c1e631854d932472a58be30309a48b82c0f5b8",
+   "gold_ids": [
+    "88f6b5848f6f662d7fe9d69f2708f00c75067894320261c58578ad0ed732baa9",
+    "9bf18dc24fbe1699beea4ea50fe1ac0ccdfe811623662cd87c6dd78ac9100d78"
+   ]
+  },
+  {
+   "id": "wix-expert-74",
+   "row": 74,
+   "question_sha256": "3a48494de191b33fa50d03a7168c2eef99bba3642e4e4e1da2885089594c6cfa",
+   "gold_ids": [
+    "8cb92704d3a87aa92be4860f006c3f7a959143b5f8cf4f962940508288b0dc04"
+   ]
+  },
+  {
+   "id": "wix-expert-175",
+   "row": 175,
+   "question_sha256": "0a050d7d0c71417ed4ee6e3b4299f7cc797ea2212340d3729192da5072bcbe74",
+   "gold_ids": [
+    "21b52231b7ae64ad316d4558d1972af4e12c9986a8ba096e466f9e033e31eb9a"
+   ]
+  },
+  {
+   "id": "wix-expert-197",
+   "row": 197,
+   "question_sha256": "75066254229cf02450ef5526967bbbc1a033e9ea4fe7ec3e428739ef3ebf654e",
+   "gold_ids": [
+    "908476ad8eae76bfa335531628978f33cf5967b3943a7d0898d94aa1bdea1f26"
+   ]
+  },
+  {
+   "id": "wix-expert-47",
+   "row": 47,
+   "question_sha256": "eb8629a240e0660825a9c2eebce72c8c628ab5b6e502b207a6a6e4577d097891",
+   "gold_ids": [
+    "8cb92704d3a87aa92be4860f006c3f7a959143b5f8cf4f962940508288b0dc04"
+   ]
+  },
+  {
+   "id": "wix-expert-166",
+   "row": 166,
+   "question_sha256": "779599d5210ede34337dd5c7ae28046b42430ba2df4ac353f04af53896e0522b",
+   "gold_ids": [
+    "31b175af682a7a0437661ebdca352fb3a8bb648ca4b2c165ea92f9b6dc26b71f"
+   ]
+  },
+  {
+   "id": "wix-expert-59",
+   "row": 59,
+   "question_sha256": "058637e601e47cc9a0ca5fd4de90f6102b3447ef8b2f61c9aacb95567c82092d",
+   "gold_ids": [
+    "bb528ecfbf28534c702f7e30e97e1709741bb421299f376de6cb2bc8d8226fc4"
+   ]
+  },
+  {
+   "id": "wix-expert-170",
+   "row": 170,
+   "question_sha256": "5d6a2092a8412032a405218bcd0cbdf4beaf39657b93d48ed532e692b4ccdf6a",
+   "gold_ids": [
+    "2c1cfbdffd686c067c718ba09df4f1be69152ef1944991c80ef7eee8502cc946"
+   ]
+  },
+  {
+   "id": "wix-expert-37",
+   "row": 37,
+   "question_sha256": "72c4c58d4aeac60daf6ff75e33933efeafd9ebe72b9828119f8c61f9f07b8555",
+   "gold_ids": [
+    "26300cd857c9f66141d42e808c89f5d48534efcfb0c3392eae63a5245df92e8e"
+   ]
+  },
+  {
+   "id": "wix-expert-57",
+   "row": 57,
+   "question_sha256": "91a9b7f10d0c0117103bf57fe776fb330348f8d36754090d624f07b0e2f788e6",
+   "gold_ids": [
+    "fee90bfe3add5c0b9da4bf8c8c34b2d0ef79e802d7b8410b961c46df370ce336"
+   ]
+  },
+  {
+   "id": "wix-expert-164",
+   "row": 164,
+   "question_sha256": "b20f9ed516bf10fed08eac5f5f97cebf1e8115c594a094cbe5e2f801526a1f03",
+   "gold_ids": [
+    "708a5fa702a563c41598a4d2b446735e9e382ecec5b1e8a9b63a23c20fca6b47"
+   ]
+  },
+  {
+   "id": "wix-expert-187",
+   "row": 187,
+   "question_sha256": "3d8e2a210588e8360ef939e2f77e23ac10393feccf427268f5e7b7bbdef5b3e3",
+   "gold_ids": [
+    "90eae85f4fbd197949ba2e9df3bf31e05d40e77ffa0aa9022e4b1b0e44e5739a"
+   ]
+  },
+  {
+   "id": "wix-expert-195",
+   "row": 195,
+   "question_sha256": "76dbbe17179b38e93a722f5b14b58947ebbc82b70554175a2db4bd1a67fbad3f",
+   "gold_ids": [
+    "7c0a599789c8ec5db8e5a8bea387803a28f09d070cb5ffb282f0ffcb571a01dd",
+    "703407f8c458eae47456d67598acf9d8074440e21c16467aac692c8a60d4c5e6"
+   ]
+  },
+  {
+   "id": "wix-expert-33",
+   "row": 33,
+   "question_sha256": "6fd246a8ea54f89c3c7891299ed27ac3867fc21909c00c99ad718f09ce8d1769",
+   "gold_ids": [
+    "d487a621f0535cd8d7c717d614c18d36b49841066c8dd641967d05be5205b6c9"
+   ]
+  },
+  {
+   "id": "wix-expert-18",
+   "row": 18,
+   "question_sha256": "9461c41fee989d46ac5ff7c0e5c2f14f9b5f8c4ff61610f30e8b695218b316f3",
+   "gold_ids": [
+    "8c2e56296ddb7b441238ff06cfa9b38204aca9e27371386689b1fa4643cdfbff"
+   ]
+  },
+  {
+   "id": "wix-expert-136",
+   "row": 136,
+   "question_sha256": "1fc8fccd31a048a4bf205b85fb71342e7090897f25419b83c6fa4f12cad6018f",
+   "gold_ids": [
+    "4410ec7a468ff3fbc16226eaed066aa4eedb099aec7d62d9190586d9b814cdf4",
+    "52491d805ef26f5b0173acea8a0de24c75364577bf69eb1ba6442d8ae449b738",
+    "bd21131f1c6bf94859aa1162f8e4d7c1e91e5596a86e873f0a65a5b87dddfd58"
+   ]
+  },
+  {
+   "id": "wix-expert-54",
+   "row": 54,
+   "question_sha256": "e7e8e28a1c1e7ee5361db79f11e4951fae9d5f111439af22b286e1f05a9f0230",
+   "gold_ids": [
+    "44ac80104f2840a040407f38c3c6ed70d6b93277419d8a5b16d34d60ed86423b"
+   ]
+  },
+  {
+   "id": "wix-expert-75",
+   "row": 75,
+   "question_sha256": "8bb18e0bb93d3781437c9415d5dac19ff7fc3cb3b82b626b69b2e2450fca6fda",
+   "gold_ids": [
+    "be7dc55f18f09992ba827908f0e022346f4e05c76aabd81090798aa28714ff0d"
+   ]
+  },
+  {
+   "id": "wix-expert-7",
+   "row": 7,
+   "question_sha256": "776eb83cdf506a703b7ad38dfb885db9a2c8915b26e8be22beab9f50ac544e46",
+   "gold_ids": [
+    "65806b123ff355cef16c8abe4301f1df982e2c3bddcd33b81ed446b92a79e336",
+    "db6a6c4be5c11fae531b4fdd546601bab6d4a26b669a8a7ea6063c62a045e9d4"
+   ]
+  },
+  {
+   "id": "wix-expert-110",
+   "row": 110,
+   "question_sha256": "15c27dfd17c3f373b78dae070b6afa7f9d3754ffed1cb87149e13cfa04fbe864",
+   "gold_ids": [
+    "d43e89aeb2f79d5105520f40f84f47ad11f15dcf092e5fe3376bc368dd152b80"
+   ]
+  }
+ ],
+ "test": [
+  {
+   "id": "wix-expert-32",
+   "row": 32,
+   "question_sha256": "747a3ba5ff962a27e3c4b94c8aeb2b40d5f83a917989d5434e0e6e549d62b509",
+   "gold_ids": [
+    "7a2109a7643cefe52eaad4779d868dd6fc845b8ab32bc8f131c4c63d53cb7456"
+   ]
+  },
+  {
+   "id": "wix-expert-196",
+   "row": 196,
+   "question_sha256": "5a4e7f7790f5e58787aca711d3826921fc36a4684c920dff5eb9f5c5770c6d8d",
+   "gold_ids": [
+    "cb6b0342764eae6b79f220a5c257bd78c798cf2d3bb048b30f513593a44cd99c"
+   ]
+  },
+  {
+   "id": "wix-expert-155",
+   "row": 155,
+   "question_sha256": "0c3c3f4bdd644113efd06120fd09daee24ee174ef83aeefb063ed002471ae47d",
+   "gold_ids": [
+    "c1e76a9137405f2f62ea51a52f42bbf9fea7cb9b16938168117fd534a5ebb314",
+    "dd1291f6b0918036ef572c2420931b0f24a2936fcdad9b187567cac915b00b33"
+   ]
+  },
+  {
+   "id": "wix-expert-3",
+   "row": 3,
+   "question_sha256": "83553d8b65e6dbc77ebadfc9501ffc75d6eb955edeab63b12342b798512ae327",
+   "gold_ids": [
+    "a513a215c1798f329293330cb5f5e975a18978954b5ee27d84441e029f900d51",
+    "b9ba8c318ee75f49eaa89c1d5b8d461fa2b4c27167381b869aeb31027d7187f9"
+   ]
+  },
+  {
+   "id": "wix-expert-70",
+   "row": 70,
+   "question_sha256": "793ecc1b878388d8db1126d0f971af233fc6f7b6172b66c29c507a0a351e1cb2",
+   "gold_ids": [
+    "dbe0a26325502a70afa42a8484e6e062fc31132896f4319cb0fc34f834551ee0"
+   ]
+  },
+  {
+   "id": "wix-expert-191",
+   "row": 191,
+   "question_sha256": "fdfc3b216a8bb2c734c99c3fcad071c473d2f74e73fe17521927f5c03e4971c0",
+   "gold_ids": [
+    "7e10270b7ecd05d2573050a9ca7541e71edcb7b2b82220e5079404417d10d7dd"
+   ]
+  },
+  {
+   "id": "wix-expert-21",
+   "row": 21,
+   "question_sha256": "0a7b526d46d97384a9956e74a5f6968f534c8507088b7081820cda21844d12de",
+   "gold_ids": [
+    "0a229edfd466b96f849627494fb95e837c7c603cb7fdc5faeadef815a4d24804",
+    "035b36b995402d769a3117eb0ad63257a662e2eeef678b16ba740925985e7ef8"
+   ]
+  },
+  {
+   "id": "wix-expert-67",
+   "row": 67,
+   "question_sha256": "ea15ab6131c339e543bd96cab959397f6a3a1cdebd2c127ec35d909997d933d8",
+   "gold_ids": [
+    "9dbf43e1a13c691c4ac016af067a723ca51613c639d878f7c556dd1a1fbc3018",
+    "04997ca3b0a1736557e6895e2eecc51ccd581a1982afa647b5ebf835e68d4deb"
+   ]
+  },
+  {
+   "id": "wix-expert-115",
+   "row": 115,
+   "question_sha256": "ac6ccd36fbf5eb9da3e50b244fdf07d1516275a09145a9e105e03e843f7059e7",
+   "gold_ids": [
+    "8355a228e57d0a766b3bdfd591d86a12b060f7e7f7d4fd19c468cb8f1c336721"
+   ]
+  },
+  {
+   "id": "wix-expert-111",
+   "row": 111,
+   "question_sha256": "847a0984a218e16d99d65b083c7762d7d0a92c0663545571616c0c49171ccfcc",
+   "gold_ids": [
+    "e63fe24104428cb2bb94d1087fbb7a9c7136f0c028f7a441bbfeb33357069d25"
+   ]
+  },
+  {
+   "id": "wix-expert-35",
+   "row": 35,
+   "question_sha256": "c9321fe3829ff6f554ee6d68d6f0ddd9e231a46bffce9dcdb3465e560583e3e4",
+   "gold_ids": [
+    "b4717557702f3383d3d4d7bf071c2ab5558b34fc62860d2879f9d48f86ec2de8"
+   ]
+  },
+  {
+   "id": "wix-expert-65",
+   "row": 65,
+   "question_sha256": "25e94131633a69c18725fdd2d9a4e2df232b24b9118cdf9a1b0eac4f299ab9cc",
+   "gold_ids": [
+    "49d9e88fadbf11fa4e685c847590078ff9394c2fe7566094f504f53ca4aca465"
+   ]
+  },
+  {
+   "id": "wix-expert-91",
+   "row": 91,
+   "question_sha256": "2bdbe239dc1e827fb05d47e7c2b6df5b2a08ba2b87b88a47300633cad0708149",
+   "gold_ids": [
+    "91eeefd48d7dcfda197a6162b7259e942579b5e6a53f50def1b09fecaad9ee1d"
+   ]
+  },
+  {
+   "id": "wix-expert-193",
+   "row": 193,
+   "question_sha256": "79bca660b75fa05e499927e5095f2bbdfd2d09b8438a8c15b5f271148189a2ef",
+   "gold_ids": [
+    "568140964e5e7c1628d295e9991367ed4d3c2090a79105d435231030b620a506"
+   ]
+  },
+  {
+   "id": "wix-expert-124",
+   "row": 124,
+   "question_sha256": "5636be1e8a1d2e931395a08f4039c81e50b9cd4f3edda131d160551bed02f342",
+   "gold_ids": [
+    "71c4af17a58608e6532561f6b5e39a52b765ec05704a8cefa4618255e00c35a3",
+    "2d4fc8ead551a8cf2f64ffe33d48e2c4aff88693fe418e33d623296dd25a1de2"
+   ]
+  },
+  {
+   "id": "wix-expert-140",
+   "row": 140,
+   "question_sha256": "03973f5375e71809dd7d67f56a228c3e5bc12fe77fbffa7892d75e7ec42bbbbf",
+   "gold_ids": [
+    "c8ecc53ea0624b4a821db3a01ce700772ef6415db04a456ed9f06bd55e1d1fe6"
+   ]
+  },
+  {
+   "id": "wix-expert-144",
+   "row": 144,
+   "question_sha256": "b3c159d2f0633704428318789e0cff56cc7ac2e7988c7c8d38b007058c63f543",
+   "gold_ids": [
+    "a58c7cf097e081353986990a4ed90f8045245be5295358d7e81a7475f1204e09"
+   ]
+  },
+  {
+   "id": "wix-expert-109",
+   "row": 109,
+   "question_sha256": "0f95f711315f4b9d35078f7fde04c7d9dd8d54a0d91da70a39df84d637126198",
+   "gold_ids": [
+    "d44da9f63404b7f277086f617efa87e65efc5cb8fd237e6d9470ffdcd38c9e46"
+   ]
+  },
+  {
+   "id": "wix-expert-93",
+   "row": 93,
+   "question_sha256": "dac43226f65ca1d30d51cb36d0010c2b725d3d46088524720aa475fdb6312918",
+   "gold_ids": [
+    "7f54f872dcefc45fec8d7bcaabce47769bccfd8f4efa5ffe8e8232fe11aa24c0"
+   ]
+  },
+  {
+   "id": "wix-expert-180",
+   "row": 180,
+   "question_sha256": "f46ab9583960e9196eec92cc4c9ffe6c5a9ebfe3eb87236b9d5d706259dc1315",
+   "gold_ids": [
+    "3e67c7354f82374d09126f1c6dbbd0cc6faf8b4f4ffda2f9dd8dd941a94900ce"
+   ]
+  },
+  {
+   "id": "wix-expert-80",
+   "row": 80,
+   "question_sha256": "12fb2a93943c4a6ba429dd0316d9a820e6af26ceb6621fd70d2be26bc9f906c7",
+   "gold_ids": [
+    "80f713366c2599da0c718797a8174799885289c8c050fccccb21442a90f0c03a"
+   ]
+  },
+  {
+   "id": "wix-expert-30",
+   "row": 30,
+   "question_sha256": "30723426f133f617b41f664b5a4c0ba8eb7a9d61ef3e1b2e0db6e4352d9d9d44",
+   "gold_ids": [
+    "bce5e3d829fe6eebd5fb2585b008cac096b48072d7cc5971ff31e72941fef5ae"
+   ]
+  },
+  {
+   "id": "wix-expert-88",
+   "row": 88,
+   "question_sha256": "66c8ca59278756042ac7302de4e86cb489b1bc8dfb4f9c58f071ee36c22aed3f",
+   "gold_ids": [
+    "9b19fff16487d6d81f188358b3be7959490e4d7291d43c35a71c5bb8b86814bc",
+    "5ffac2b71ea454640d6b2ff424935c68ca726a8d32036290d1c9f1a80d22667c"
+   ]
+  },
+  {
+   "id": "wix-expert-152",
+   "row": 152,
+   "question_sha256": "c1b4a25ca530a754bc89ba192db6b6d7cf5348631cbc4c19b3629e5845e826b3",
+   "gold_ids": [
+    "7a2109a7643cefe52eaad4779d868dd6fc845b8ab32bc8f131c4c63d53cb7456"
+   ]
+  },
+  {
+   "id": "wix-expert-172",
+   "row": 172,
+   "question_sha256": "f76a0eecabe67ee665856f30ad0714e408a6dcd1213f46d5de929406970c0ae1",
+   "gold_ids": [
+    "568140964e5e7c1628d295e9991367ed4d3c2090a79105d435231030b620a506"
+   ]
+  },
+  {
+   "id": "wix-expert-114",
+   "row": 114,
+   "question_sha256": "629bdc7e7f81c1290ec163cd3fdb20776133749d50218b100aaf0baa6ec62ca2",
+   "gold_ids": [
+    "df9f74cf9a89d202a31987b14b341e2568b71e795d65c737c3cc7c8b1f19061a"
+   ]
+  },
+  {
+   "id": "wix-expert-141",
+   "row": 141,
+   "question_sha256": "33209701ecc9622e12bb1a6d4017a9a9523f6e9dd36be25b7160822a21a6dbfa",
+   "gold_ids": [
+    "7702378a3ae3fe2d928d1610769855c7f506efa705b43039177cfcd85e93766a"
+   ]
+  },
+  {
+   "id": "wix-expert-34",
+   "row": 34,
+   "question_sha256": "86f40572e12d1de99e2bad8a640df1aff20d8ac4059332766662062ce5e5c4b6",
+   "gold_ids": [
+    "2b832f8ff9989b6dede601a3c6452990cb582aed046dabac16fbc38d73e65ffd"
+   ]
+  },
+  {
+   "id": "wix-expert-112",
+   "row": 112,
+   "question_sha256": "4adf43073b61c45b465af7a56505fe991f9ca0d7497c11173e39c1bb6f72c3ef",
+   "gold_ids": [
+    "7e10270b7ecd05d2573050a9ca7541e71edcb7b2b82220e5079404417d10d7dd",
+    "01e329b27ef95b8d6da00ab4ef5edde1b08837190925fefaaa23a1cbbc5bf855"
+   ]
+  },
+  {
+   "id": "wix-expert-113",
+   "row": 113,
+   "question_sha256": "351a1bc5309193e1167a2fa9341d9b39a8c3523e665029e8608e2a27fd329a0d",
+   "gold_ids": [
+    "a513a215c1798f329293330cb5f5e975a18978954b5ee27d84441e029f900d51"
+   ]
+  }
+ ]
+}

@@ -87,11 +87,16 @@ All Python commands run from the repository root (one uv project for backend/, s
   (`datasets` is in the `data` group, host only)
 - Index queued jobs on the host: `uv run python -m backend.workers.ingest --until-empty`
 - Re-index after a chunking/model change: `uv run python -m scripts.reindex --org <slug> | --all`
-- Calibrate the evidence threshold (IBM train questions only, no LLM):
-  `uv run --group data python -m scripts.calibrate_evidence`
+- Import the benchmark corpus: `... import_datasets ibm --sample all` and `... wix --sample bench`
+- Calibrate the evidence threshold (IBM train + Wix dev only, no LLM):
+  `uv run --group data python -m scripts.calibrate_evidence` (`POSTGRES_DB=atlas_bench` for the
+  full corpus)
+- Benchmark (no LLM): `uv run --group data python -m evaluation.benchmark [--split tuning]`
+- Reproduce M6 from scratch (drops/recreates atlas_bench only, ~19 min):
+  `uv run --group data python -m evaluation.reproduce --tuning`
 - Tests (needs the Compose db): `uv run pytest` (the `cloud` marker is excluded by default)
 - Real Gemini smoke test, ONLY after explicit approval: `uv run pytest -m cloud -s`
-- Lint/type-check: `uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests`
+- Lint/type-check: `uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests evaluation`
 - Migrations (host): `uv run alembic upgrade head` (Compose runs them via the `migrate` service)
 - New migrations are hand-written; `tests/test_migrations.py` fails if models and migrations drift.
 - Frontend: `cd frontend && npm run dev | npm run build | npm run lint | npm test`

@@ -67,3 +67,25 @@ def delete_document(db: Session, tenant: TenantContext, document_id: uuid.UUID) 
         )
     )
     return bool(result.rowcount)  # type: ignore[attr-defined]
+
+
+def indexed_source_ids(db: Session, tenant: TenantContext, source_ids: Sequence[str]) -> set[str]:
+    """Which of these source IDs exist in the caller's organization AND have chunks (are
+    searchable). Used by the benchmark's gold-coverage check."""
+    if not source_ids:
+        return set()
+    rows = db.scalars(
+        select(Document.source_id)
+        .where(
+            Document.organization_id == tenant.organization_id,
+            Document.source_id.in_(list(source_ids)),
+        )
+        .where(
+            select(Chunk.id)
+            .where(
+                Chunk.organization_id == Document.organization_id, Chunk.document_id == Document.id
+            )
+            .exists()
+        )
+    )
+    return set(rows)

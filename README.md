@@ -4,11 +4,11 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 5 (security).** Login, tenant-scoped data model, admin uploads and
-> deletes, signed source links, dataset import, the indexing worker, retrieval (keyword FTS,
-> exact vector search, hybrid RRF) via `POST /retrieve`, cited answers or explicit abstentions
-> via `POST /search` (LangGraph over Gemini), per-user and global quotas, and a tested access
-> matrix for every route work. The UI is not built yet. See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
+> **Status: Milestone 6 (benchmark).** Everything through M5 (tenant-safe auth and data,
+> uploads, indexing, keyword/semantic/hybrid retrieval, cited answers or abstentions via Gemini,
+> quotas, an access matrix for every route), plus the full corpus (1,144 IBM documents, 500 Wix
+> articles) and a reproducible retrieval benchmark. The UI is not built yet. See
+> `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
 
@@ -86,11 +86,32 @@ looked unrelated to the documents, so the model was not called). Generation uses
 (`gemini-3.5-flash-lite`), not Amazon Bedrock. Only the caller's own workspace's passages are
 sent to it, and the demo corpus is public documentation.
 
+## Benchmark
+
+Retrieval quality on held-out questions (document level, 30 test questions per workspace, 95%
+bootstrap interval in brackets; laptop CPU). Full tables and per-query results:
+`docs/milestones/M6_benchmark.md` and `evaluation/results/`.
+
+| Workspace | Method | Recall@5 | MRR@10 | nDCG@10 | P50 ms |
+|---|---|---|---|---|---|
+| IBM | keyword | 0.733 [0.57, 0.90] | 0.607 [0.44, 0.75] | 0.647 [0.48, 0.78] | 2.9 |
+| IBM | semantic | 0.967 [0.90, 1.00] | 0.843 [0.73, 0.94] | 0.874 [0.78, 0.95] | 67.7 |
+| IBM | hybrid | 1.000 [1.00, 1.00] | 0.861 [0.75, 0.96] | 0.894 [0.81, 0.97] | 80.0 |
+| Wix | keyword | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] | 2.4 |
+| Wix | semantic | 0.883 [0.77, 0.97] | 0.819 [0.70, 0.92] | 0.806 [0.71, 0.89] | 46.3 |
+| Wix | hybrid | 0.883 [0.77, 0.97] | 0.789 [0.66, 0.91] | 0.783 [0.68, 0.87] | 46.8 |
+
+Keyword search requires every query term in one passage, so the long, conversational Wix
+questions almost never match; that is a property of the method, measured, not a bug.
+Reproduce everything from an empty database with
+`uv run --group data python -m evaluation.reproduce --tuning` (~19 min; it uses its own
+`atlas_bench` database).
+
 ## Development
 
 ```bash
 uv run pytest                               # needs the Compose db running (uses atlas_test)
-uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests
+uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests evaluation
 ```
 
 ## Documentation

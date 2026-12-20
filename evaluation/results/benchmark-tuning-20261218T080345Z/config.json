@@ -1,0 +1,20 @@
+{
+ "split": "tuning",
+ "splits": {
+  "ibm": "train",
+  "wix": "dev"
+ },
+ "database": "atlas_bench",
+ "embedding_model": "BAAI/bge-small-en-v1.5",
+ "embedding_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+ "chunk_tokens": 450,
+ "chunk_overlap_tokens": 50,
+ "candidates_per_method": 20,
+ "rrf_k": 60,
+ "depth_chunks": 40,
+ "git": {
+  "commit": "b150037f2f8a459df07af818fad7e82c2771df90",
+  "dirty": true
+ },
+ "run_at": "20261218T082212Z"
+}

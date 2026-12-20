@@ -1,0 +1,53 @@
+{
+ "run_at": "2026-12-18T12:30:56+00:00",
+ "database": "atlas_bench",
+ "model": "gemini-3.5-flash-lite",
+ "thinking_level": "minimal",
+ "questions": [
+  "test_10",
+  "test_21",
+  "test_22",
+  "test_26",
+  "test_27",
+  "test_28",
+  "test_5",
+  "test_6",
+  "test_8",
+  "test_9",
+  "wix-expert-111",
+  "wix-expert-114",
+  "wix-expert-115",
+  "wix-expert-141",
+  "wix-expert-191",
+  "wix-expert-30",
+  "wix-expert-34",
+  "wix-expert-67",
+  "wix-expert-70",
+  "wix-expert-80"
+ ],
+ "seed": 13,
+ "spacing_seconds": 5.0,
+ "prices_per_million_usd": {
+  "input": 0.3,
+  "output": 2.5
+ },
+ "answers": 40,
+ "model_calls_ok": 37,
+ "errors": {
+  "GoogleAPIError": 2,
+  "RemoteProtocolError": 1
+ },
+ "abstentions": {
+  "llm_only:model_abstained": 1,
+  "rag:model_abstained": 3,
+  "rag:generation_error": 1,
+  "llm_only:error": 2
+ },
+ "input_tokens": 37962,
+ "output_tokens": 2916,
+ "estimated_cost_usd_paid_tier": 0.01868,
+ "rag_end_to_end_ms": {
+  "p50": 2575.9,
+  "p95": 10248.8
+ }
+}

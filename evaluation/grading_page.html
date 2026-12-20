@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Atlas · answer grading</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2dd;
+    --soft: #f0eee9; --accent: #2f5bea; --accent-soft: #e8eefd;
+    --ok: #1f8a4c; --ok-soft: #e3f4ea; --part: #b7791f; --part-soft: #fbf0dc;
+    --bad: #c2372c; --bad-soft: #fbe6e3; --abs: #5b6170; --abs-soft: #eceef2;
+    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 24px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416; --panel: #1d1d21; --ink: #ececef; --muted: #a0a0a8; --line: #2e2e34;
+      --soft: #25252b; --accent: #7d9bff; --accent-soft: #232b45;
+      --ok: #4cc27f; --ok-soft: #1b3326; --part: #e5ad4f; --part-soft: #3a2f1a;
+      --bad: #f07468; --bad-soft: #3d201d; --abs: #a7adbb; --abs-soft: #2a2c33;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 96px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  .bar { max-width: 920px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .title { font-weight: 650; letter-spacing: -.01em; }
+  .title small { display: block; font-weight: 450; color: var(--muted); font-size: 12.5px; }
+  .progress { flex: 1; min-width: 180px; }
+  .progress .track { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+  .progress .fill { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+  .progress .label { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  .toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+  button { font: inherit; cursor: pointer; }
+  .primary {
+    background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 8px 14px;
+    font-weight: 600; font-size: 13.5px;
+  }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 20px 80px; }
+  .intro {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 20px; color: var(--muted); font-size: 14px; margin-bottom: 22px; box-shadow: var(--shadow);
+  }
+  .intro b { color: var(--ink); font-weight: 600; }
+  kbd {
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft);
+    border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px 24px; margin-bottom: 18px; box-shadow: var(--shadow); outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .card.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .card.hidden { display: none; }
+  .meta { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .item { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .chip {
+    font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 99px; background: var(--soft); color: var(--muted);
+  }
+  .status { margin-left: auto; }
+  .status.correct { background: var(--ok-soft); color: var(--ok); }
+  .status.partial { background: var(--part-soft); color: var(--part); }
+  .status.incorrect { background: var(--bad-soft); color: var(--bad); }
+  .status.abstained, .status.error { background: var(--abs-soft); color: var(--abs); }
+  h2 { font-size: 18px; line-height: 1.4; margin: 0 0 16px; font-weight: 620; letter-spacing: -.01em; }
+  .label {
+    font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 6px;
+  }
+  .block { margin-bottom: 16px; }
+  .reference { background: var(--soft); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; }
+  .answer {
+    border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0;
+    padding: 12px 14px; white-space: pre-wrap;
+  }
+  .answer.none { border-left-color: var(--abs); background: var(--abs-soft); color: var(--muted); font-style: italic; }
+  .ref-marker {
+    display: inline-block; font: 600 11.5px ui-monospace, Menlo, monospace; color: var(--accent);
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: 0 5px;
+    margin: 0 1px; cursor: pointer; text-decoration: none; vertical-align: 1px;
+  }
+  details { border: 1px solid var(--line); border-radius: 10px; }
+  summary { cursor: pointer; padding: 10px 14px; font-size: 13.5px; color: var(--muted); font-weight: 550; }
+  .passage { padding: 0 14px 12px; }
+  .passage + .passage { border-top: 1px dashed var(--line); padding-top: 12px; }
+  .passage .head { font-weight: 600; font-size: 13.5px; margin-bottom: 4px; }
+  .passage .body { white-space: pre-wrap; font-size: 13.5px; color: var(--muted); max-height: 260px; overflow: auto; }
+  .passage.flash { animation: flash 1.2s ease; border-radius: 8px; }
+  @keyframes flash { 0% { background: var(--accent-soft); } 100% { background: transparent; } }
+  .grading { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px;
+    padding: 7px 14px; font-size: 14px; font-weight: 550; transition: all .12s ease;
+  }
+  .seg button:hover:not(:disabled) { border-color: var(--muted); }
+  .seg button .key { color: var(--muted); font-size: 11.5px; margin-right: 6px; }
+  .seg button[aria-pressed="true"].correct { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .seg button[aria-pressed="true"].partial { background: var(--part-soft); border-color: var(--part); color: var(--part); }
+  .seg button[aria-pressed="true"].incorrect { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .seg button[aria-pressed="true"].abstained, .seg button[aria-pressed="true"].neutral { background: var(--abs-soft); border-color: var(--abs); color: var(--abs); }
+  .seg button[aria-pressed="true"].yes { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .seg button[aria-pressed="true"].partly { background: var(--part-soft); border-color: var(--part); color: var(--part); }
+  .seg button[aria-pressed="true"].no { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .seg button:disabled { opacity: .55; cursor: not-allowed; }
+  .hint { font-size: 12.5px; color: var(--muted); }
+  textarea {
+    width: 100%; min-height: 40px; resize: vertical; font: inherit; font-size: 14px; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+  }
+  textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px; display: none; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="title">Answer grading<small id="run"></small></div>
+    <div class="progress">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="label" id="count"></div>
+    </div>
+    <div class="controls">
+      <label class="toggle"><input type="checkbox" id="only-open"> Ungraded only</label>
+      <button class="primary" id="download" title="Saves grading_sheet_graded.csv">Download graded CSV</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    Grade each <b>answer</b> against the <b>reference answer</b>. When passages are shown, also judge whether
+    they <b>support</b> what the answer says. The method behind each answer is hidden; the order is shuffled.
+    Your choices save in this browser as you go. When done, click <b>Download graded CSV</b> and run the report.
+    <br>Keys: <kbd>1</kbd> correct · <kbd>2</kbd> partial · <kbd>3</kbd> incorrect · <kbd>4</kbd> abstained ·
+    <kbd>Y</kbd>/<kbd>P</kbd>/<kbd>N</kbd> support · <kbd>J</kbd>/<kbd>K</kbd> next/previous.
+  </div>
+  <div id="cards"></div>
+  <div class="empty" id="empty">Everything is graded. Download the CSV.</div>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const STORE = "atlas-grading-" + DATA.run;
+const GRADES = [["correct", "Correct"], ["partial", "Partial"], ["incorrect", "Incorrect"], ["abstained", "Abstained"]];
+const SUPPORT = [["yes", "Supported"], ["partly", "Partly"], ["no", "Not supported"]];
+const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+let active = 0;
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") node.className = v; else if (k === "text") node.textContent = v; else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) node.append(c);
+  return node;
+}
+
+// Dataset text is shown as text only. Markdown links become anchors only for http(s) URLs.
+function richText(text, onMarker) {
+  const frag = document.createDocumentFragment();
+  const pattern = /\[(S\d+)\]|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/g;
+  let last = 0, m;
+  while ((m = pattern.exec(text))) {
+    frag.append(text.slice(last, m.index));
+    if (m[1]) {
+      const marker = el("a", { class: "ref-marker", href: "#", title: "Show passage " + m[1], text: m[1] });
+      marker.addEventListener("click", (e) => { e.preventDefault(); onMarker(m[1]); });
+      frag.append(marker);
+    } else {
+      frag.append(el("a", { href: m[3], target: "_blank", rel: "noopener noreferrer", text: m[2] }));
+    }
+    last = pattern.lastIndex;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+function state(item) {
+  const s = saved[item.item] || {};
+  return { grade: s.grade ?? item.grade, support: s.support ?? item.support, notes: s.notes ?? item.notes };
+}
+function save(item, patch) {
+  saved[item.item] = { ...state(item), ...patch };
+  localStorage.setItem(STORE, JSON.stringify(saved));
+  render();
+}
+function isDone(item) {
+  const s = state(item);
+  return Boolean(s.grade) && (!item.passages.length || Boolean(s.support) || s.grade === "abstained");
+}
+
+const cards = DATA.items.map((item, index) => {
+  const card = el("section", { class: "card", tabindex: "0", id: item.item });
+  card.addEventListener("focus", () => { active = index; markActive(); });
+  card.addEventListener("click", () => { active = index; markActive(); });
+
+  const status = el("span", { class: "chip status" });
+  card.append(el("div", { class: "meta" },
+    el("span", { class: "item", text: item.item }), el("span", { class: "chip", text: item.dataset.toUpperCase() }), status));
+  card.append(el("h2", { text: item.question }));
+  card.append(el("div", { class: "block" }, el("p", { class: "label", text: "Reference answer" }),
+    el("div", { class: "reference" }, richText(item.reference, () => {}))));
+
+  let details = null;
+  const passageNodes = {};
+  const openPassage = (label) => {
+    if (!details) return;
+    details.open = true;
+    const node = passageNodes[label];
+    if (node) { node.scrollIntoView({ behavior: "smooth", block: "center" }); node.classList.remove("flash"); void node.offsetWidth; node.classList.add("flash"); }
+  };
+  const answer = item.no_answer
+    ? el("div", { class: "answer none", text: item.no_answer === "error" ? "No answer: the model call failed (provider error)." : "No answer: the model declined to answer." })
+    : el("div", { class: "answer" }, richText(item.answer, openPassage));
+  card.append(el("div", { class: "block" }, el("p", { class: "label", text: "Answer to grade" }), answer));
+
+  if (item.passages.length) {
+    details = el("details", {}, el("summary", { text: `Cited passages (${item.passages.length})` }));
+    for (const p of item.passages) {
+      const node = el("div", { class: "passage" },
+        el("div", { class: "head" }, el("span", { class: "ref-marker", text: p.label }), " ", p.title),
+        el("div", { class: "body", text: p.text }));
+      passageNodes[p.label] = node;
+      details.append(node);
+    }
+    card.append(el("div", { class: "block" }, details));
+  }
+
+  const grading = el("div", { class: "grading" });
+  const gradeSeg = el("div", { class: "seg", role: "group", "aria-label": "Grade" });
+  const gradeButtons = GRADES.map(([value, text], i) => {
+    const b = el("button", { type: "button", class: value, "aria-pressed": "false" }, el("span", { class: "key", text: String(i + 1) }), text);
+    b.addEventListener("click", (e) => { e.stopPropagation(); save(item, { grade: value }); });
+    if (item.locked) b.disabled = true;
+    gradeSeg.append(b);
+    return [value, b];
+  });
+  if (item.no_answer === "error") {
+    const b = el("button", { type: "button", class: "neutral", "aria-pressed": "true", disabled: "" }, "Error (not graded)");
+    gradeSeg.append(b);
+  }
+  grading.append(el("div", {}, el("p", { class: "label", text: "Grade" }), gradeSeg));
+
+  let supportButtons = [];
+  if (item.passages.length) {
+    const supportSeg = el("div", { class: "seg", role: "group", "aria-label": "Citation support" });
+    supportButtons = SUPPORT.map(([value, text]) => {
+      const b = el("button", { type: "button", class: value, "aria-pressed": "false" }, el("span", { class: "key", text: value[0].toUpperCase() }), text);
+      b.addEventListener("click", (e) => { e.stopPropagation(); save(item, { support: value }); });
+      supportSeg.append(b);
+      return [value, b];
+    });
+    grading.append(el("div", {}, el("p", { class: "label", text: "Do the passages support the answer?" }), supportSeg));
+  }
+
+  const notes = el("textarea", { placeholder: "Notes (optional)", "aria-label": "Notes" });
+  notes.value = state(item).notes || "";
+  notes.addEventListener("input", () => { saved[item.item] = { ...state(item), notes: notes.value }; localStorage.setItem(STORE, JSON.stringify(saved)); });
+  notes.addEventListener("click", (e) => e.stopPropagation());
+  grading.append(notes);
+  if (item.locked) grading.append(el("div", { class: "hint", text: "Filled in automatically: there is nothing to grade." }));
+  card.append(grading);
+
+  return { item, card, status, gradeButtons, supportButtons };
+});
+document.getElementById("cards").append(...cards.map((c) => c.card));
+document.getElementById("run").textContent = `${DATA.items.length} answers · run ${DATA.run}`;
+
+function markActive() { cards.forEach((c, i) => c.card.classList.toggle("active", i === active)); }
+
+function render() {
+  const onlyOpen = document.getElementById("only-open").checked;
+  let done = 0;
+  for (const c of cards) {
+    const s = state(c.item);
+    const finished = isDone(c.item);
+    done += finished;
+    for (const [v, b] of c.gradeButtons) b.setAttribute("aria-pressed", String(s.grade === v));
+    for (const [v, b] of c.supportButtons) b.setAttribute("aria-pressed", String(s.support === v));
+    c.status.className = "chip status " + (s.grade || "");
+    c.status.textContent = s.grade ? s.grade : "to grade";
+    c.card.classList.toggle("hidden", onlyOpen && finished);
+  }
+  const total = cards.length;
+  document.getElementById("fill").style.width = `${(100 * done) / total}%`;
+  document.getElementById("count").textContent = `${done} of ${total} graded`;
+  document.getElementById("empty").style.display = onlyOpen && done === total ? "block" : "none";
+  markActive();
+}
+
+function csvCell(v) { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
+document.getElementById("download").addEventListener("click", () => {
+  const rows = [DATA.columns];
+  for (const c of cards) {
+    const s = state(c.item);
+    const support = c.item.passages.length ? (s.support || "") : "n/a";
+    rows.push([...c.item.raw.slice(0, 6), s.grade || "", support, s.notes || ""]);
+  }
+  const blob = new Blob([rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n"], { type: "text/csv" });
+  const link = el("a", { href: URL.createObjectURL(blob), download: "grading_sheet_graded.csv" });
+  document.body.append(link); link.click(); link.remove();
+});
+document.getElementById("only-open").addEventListener("change", render);
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const visible = cards.map((c, i) => i).filter((i) => !cards[i].card.classList.contains("hidden"));
+  const move = (step) => {
+    if (!visible.length) return;
+    const pos = Math.max(0, visible.indexOf(active));
+    active = visible[Math.min(visible.length - 1, Math.max(0, pos + step))];
+    cards[active].card.focus({ preventScroll: true });
+    cards[active].card.scrollIntoView({ behavior: "smooth", block: "start" });
+    markActive();
+  };
+  const c = cards[active];
+  const key = e.key.toLowerCase();
+  if (key === "j") move(1);
+  else if (key === "k") move(-1);
+  else if (["1", "2", "3", "4"].includes(key) && c && !c.item.locked) save(c.item, { grade: GRADES[Number(key) - 1][0] });
+  else if (["y", "p", "n"].includes(key) && c && c.supportButtons.length) save(c.item, { support: { y: "yes", p: "partly", n: "no" }[key] });
+  else return;
+  e.preventDefault();
+});
+
+render();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from backend.api import auth, documents, health, jobs, retrieve, search
+from backend.api import auth, documents, health, jobs, retrieve, search, workspace
 from backend.api.limits import MaxBodySizeMiddleware
 from backend.config import get_settings
 from backend.rag.llm import GenerationNotConfiguredError
@@ -23,6 +23,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(retrieve.router)
     app.include_router(search.router)
+    app.include_router(workspace.router)
     app.add_exception_handler(GenerationNotConfiguredError, _generation_not_configured)
     return app
 

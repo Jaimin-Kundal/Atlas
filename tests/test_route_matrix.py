@@ -103,6 +103,8 @@ ROUTES: dict[tuple[str, str], RouteSpec] = {
     ("POST", "/search"): RouteSpec(
         "member", False, Call(lambda t, o: {"url": "/search", "json": {"query": t.canary}})
     ),
+    ("GET", "/workspace"): RouteSpec("member", False, Call(lambda t, o: {"url": "/workspace"})),
+    ("GET", "/benchmark"): RouteSpec("member", False, Call(lambda t, o: {"url": "/benchmark"})),
 }
 PROTECTED = [k for k, v in ROUTES.items() if v.access in ("member", "admin")]
 ADMIN_ONLY = [k for k, v in ROUTES.items() if v.access == "admin"]

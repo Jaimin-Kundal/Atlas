@@ -1149,3 +1149,86 @@ the IBM title reach documents that were already indexed.
 - What does the interval [0.75, 0.96] around an MRR of 0.861 tell you, and what doesn't it?
 - Why does Wix keyword search score 0, and why does that make hybrid ≈ semantic there?
 - Which questions were used to choose 0.65, and which were never looked at?
+
+## M7: Frontend
+
+What changed: two read-only endpoints, a React app in `frontend/`, and Caddy in Compose.
+
+### Backend: `GET /workspace` and `GET /benchmark`
+
+- `backend/services/workspace.py`
+  - `get_organization(db, tenant)`: the caller's own organization row, filtered by
+    `tenant.organization_id` like every other service.
+  - `workspace_overview(db, tenant)`: three tenant-filtered queries.
+    1. Document count per status (`GROUP BY status`).
+    2. Chunk count.
+    3. Dataset snapshots: `GROUP BY` the `dataset`, `revision` and `license` keys of the JSONB
+       `source_metadata`, with `MIN`/`MAX` of `imported_at`. The ISO strings were written in one
+       format, so text order is time order. Uploads have no `dataset` key and are left out.
+  - Cost: one index-backed scan of the tenant's documents and one of its chunks. Fine at about
+    5k chunks.
+- `backend/services/benchmark.py`: `load_benchmark(root, dataset)`.
+  - Picks the newest `benchmark-test-*` folder. The UTC timestamp in the name sorts as text, and
+    `benchmark-tuning-*` folders are never used.
+  - Keeps only that dataset's rows from `summary.json`.
+  - Adds `config.json` (run time, git commit and dirty flag) and `corpus.json` (document and chunk
+    counts).
+  - Any missing key or wrong type returns `None`, which the API reports as `available: false`.
+    It never falls back to a default number.
+- `backend/api/workspace.py`: both routes take `CurrentTenant`. The benchmark route maps the
+  caller's organization slug to a dataset with `settings.benchmark_datasets`, so a Wix user can
+  only see Wix rows.
+- Tests:
+  - `tests/test_workspace_api.py`: the other tenant's documents and chunks aren't counted; the
+    newest test run is chosen over an older one and a tuning one; only the caller's dataset is
+    returned; an empty folder, an unmapped workspace and a malformed summary all give
+    `available: false`.
+  - `tests/test_route_matrix.py`: the two routes are added, so every token, role and
+    cross-tenant check also runs against them.
+
+### Frontend (`frontend/src`)
+
+- `api.ts`: the one place that calls the backend.
+  - It always uses the `/api` prefix, adds the bearer token, and never sends an organization.
+  - It turns 401, 403, 404, 413, 415, 429 (with `Retry-After`) and 503 ("no Gemini key") into
+    plain-language messages.
+  - A 401 with a token signs the user out.
+  - `browserUrl` adds the `/api` prefix to local signed links.
+- `session.ts`: token, user and expiry in `sessionStorage`. Expired sessions are dropped on load.
+- `App.tsx`: login gate, then the header, the current page and the disclaimer. It loads
+  `/workspace` once after login and again after an upload or delete.
+- `pages/Search.tsx`:
+  - Sends one `POST /search` per question.
+  - `components/AnswerText.tsx` splits the answer on `[S<n>]`. A label becomes a button only if it
+    is in `citations`, i.e. the backend validated it. Clicking it scrolls to the cited
+    `PassageCard` and highlights it.
+  - An abstention shows a plain reason (`ABSTAIN_REASONS` in `format.ts`) plus the backend's
+    evidence text.
+- `pages/Playground.tsx`:
+  - Sends three `POST /retrieve` calls (keyword, semantic, hybrid) with `Promise.allSettled`, so
+    one failing method doesn't hide the other two.
+  - Each column shows the server-measured `total_ms`, plus `embed_ms` when the method embedded
+    the query. Hybrid rows also show their keyword and semantic ranks.
+  - `components/BenchmarkTable.tsx` renders `/benchmark` as returned: mean, the [low, high]
+    interval, P50/P95, and the number of questions. The text explains that overlapping intervals
+    are not a difference, and that the latency was measured on the laptop.
+- `pages/Documents.tsx`:
+  - A list paged 50 at a time, a detail panel (chunks, latest job, provenance, link to the stored
+    original, public source page), and an "open by ID" box. Another workspace's ID shows
+    "Not found in your workspace." because the API answers 404.
+  - Admins also get an upload form, which takes the accepted types and size from `/workspace`
+    and polls `/jobs/{id}` every 2 s until the job succeeds or fails, and a delete button with a
+    confirm step.
+  - Members never see upload or delete, and the API refuses them with 403 anyway.
+- `components/Disclaimer.tsx`: always visible. It says the workspaces are simulated and
+  independently assembled, lists each dataset snapshot (revision, license, import dates), and
+  says answers come from Gemini.
+- `noHardcodedNumbers.test.ts`: loads every UI source file as raw text (Vite `import.meta.glob`)
+  and fails on decimal literals or numbers followed by a unit. Tailwind class names like `px-1.5`
+  are excluded.
+
+### Caddy (`infra/Caddyfile`)
+
+`handle_path /api/*` strips the prefix and proxies to `api:8000`. Every other path serves
+`frontend/dist`, falling back to `index.html`, with a strict CSP and anti-framing headers. HTTPS is
+turned off locally (`auto_https off`). M8 swaps `:80` for the domain.

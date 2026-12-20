@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     db_statement_timeout_ms: int = Field(default=30_000, ge=100)  # any single SQL statement
     source_url_ttl_seconds: int = Field(default=300, ge=10, le=3600)  # signed source links
 
+    # Benchmark summary for the playground (M7): the latest benchmark-test-* folder under this
+    # root, filtered to the caller's workspace via this slug -> dataset map (evaluation.questions).
+    benchmark_results_root: str = "evaluation/results"
+    benchmark_datasets: dict[str, str] = {"ibm-demo": "ibm", "wix-demo": "wix"}
+
     def database_url(self, database: str | None = None) -> URL:
         """SQLAlchemy URL for the app database, or for another database on the same server."""
         return URL.create(

@@ -192,6 +192,9 @@ subset benchmark; CPU time for indexing ~2k docs (measured).
 
 ## M7: Frontend
 
+**Status:** implemented on branch `m7-frontend` (20 Dec 2026); evidence in
+`docs/milestones/M7_frontend.md`. Awaiting the end-to-end demo run and your sign-off.
+
 **Scope:** React + Vite + TS + Tailwind.
 - Login + workspace indicator; Search (answer, citations, passages, loading/error/abstention);
   Documents (metadata, job status, admin-only upload/delete); Retrieval playground (three ranked

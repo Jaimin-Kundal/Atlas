@@ -1,4 +1,4 @@
-# Local development stack: db + migrate + api + worker.
+# Local development stack: db + migrate + api + worker + caddy (web UI on http://localhost:8080).
 #   docker compose -f infra/compose.yaml up -d --build
 # Secrets come from the repository's .env file (copy .env.example). Ports are bound to
 # 127.0.0.1 only, so nothing is reachable from other machines.
@@ -51,6 +51,10 @@ services:
         condition: service_completed_successfully
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - ../data/storage:/app/data/storage
+      # M6 benchmark results, read-only, for GET /benchmark (the playground's summary table).
+      - ../evaluation/results:/app/evaluation/results:ro
     healthcheck:
       test:
         - CMD
@@ -70,6 +74,20 @@ services:
       migrate:
         condition: service_completed_successfully
     stop_grace_period: 60s
+    restart: unless-stopped
+
+  # Serves the built frontend (run `npm run build` in frontend/ first) and proxies /api/* to the
+  # api service, so the browser talks to one origin. HTTPS and the domain come in M8 (ADR-011).
+  caddy:
+    image: caddy:2.10.2-alpine
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend/dist:/srv:ro
     restart: unless-stopped
 
 volumes:

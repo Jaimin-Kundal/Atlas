@@ -182,3 +182,48 @@ class SourceLinkOut(BaseModel):
     url: str = Field(description="Time-limited link to the stored original (S3 or API-signed)")
     expires_in: int = Field(description="Seconds until the link stops working")
     original_url: str | None = Field(description="Public page the document came from, if any")
+
+
+# ---------- M7: workspace overview, benchmark summary ----------
+
+
+class CorpusOut(BaseModel):
+    dataset: str
+    revision: str | None
+    license: str | None
+    documents: int
+    first_imported_at: str | None
+    last_imported_at: str | None
+
+
+class WorkspaceOut(BaseModel):
+    slug: str
+    name: str
+    role: str = Field(description="The caller's role in this workspace")
+    documents: dict[str, int] = Field(description="Document count per status")
+    total_documents: int
+    chunks: int
+    corpora: list[CorpusOut] = Field(description="Imported dataset snapshots in this workspace")
+    upload_max_bytes: int = Field(description="Largest accepted upload (admins only)")
+    upload_extensions: list[str] = Field(description="Accepted upload file extensions")
+
+
+class MethodResultOut(BaseModel):
+    method: str
+    questions: int
+    means: dict[str, float]
+    ci95: dict[str, tuple[float, float]]
+    latency_p50_ms: float
+    latency_p95_ms: float
+
+
+class BenchmarkOut(BaseModel):
+    available: bool = Field(description="False: no benchmark was measured for this workspace")
+    run: str | None = None
+    run_at: str | None = None
+    split: str | None = None
+    git_commit: str | None = None
+    git_dirty: bool | None = None
+    corpus_documents: int | None = None
+    corpus_chunks: int | None = None
+    methods: list[MethodResultOut] = []

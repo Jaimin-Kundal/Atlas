@@ -4,11 +4,11 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 6 (benchmark).** Everything through M5 (tenant-safe auth and data,
+> **Status: Milestone 7 (frontend).** Everything through M6 (tenant-safe auth and data,
 > uploads, indexing, keyword/semantic/hybrid retrieval, cited answers or abstentions via Gemini,
-> quotas, an access matrix for every route), plus the full corpus (1,144 IBM documents, 500 Wix
-> articles) and a reproducible retrieval benchmark. The UI is not built yet. See
-> `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
+> quotas, an access matrix for every route, the full corpus and a reproducible benchmark), plus a
+> web UI: search with citations, documents, and a retrieval playground. Not deployed yet (M8).
+> See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
 
@@ -22,8 +22,24 @@ uv run python -m scripts.seed_demo         # two demo workspaces, admin + read-o
 curl http://127.0.0.1:8000/health
 ```
 
-The stack runs `db`, `migrate`, `api` and `worker`. The embedding model
+The stack runs `db`, `migrate`, `api`, `worker` and `caddy`. The embedding model
 (`BAAI/bge-small-en-v1.5`, pinned revision) is baked into the image at build time.
+
+## Web UI
+
+Requirements: Node 24 / npm 11.
+
+```bash
+cd frontend && npm ci && npm run build && cd ..   # Caddy serves frontend/dist
+docker compose -f infra/compose.yaml up -d         # then open http://localhost:8080
+```
+
+Caddy serves the built app and forwards `/api/*` to the API on the same origin. For UI work with
+hot reload, run `cd frontend && npm run dev` (http://localhost:5173, proxies `/api` to
+`127.0.0.1:8000`). Screens: **Search** (answer, clickable citations, passages, abstention
+reasons), **Documents** (status, details, provenance; upload and delete for admins), **Retrieval
+playground** (keyword, semantic and hybrid side by side with measured timings, plus this
+workspace's M6 benchmark; never calls Gemini). Only Search calls Gemini: one call per question.
 
 Demo accounts: `admin@ibm-demo.atlas.local`, `member@ibm-demo.atlas.local`,
 `admin@wix-demo.atlas.local`, `member@wix-demo.atlas.local`. Passwords are the
@@ -66,6 +82,8 @@ section, an excerpt, its rank in each list, and measured per-stage timings.
 | `GET /jobs/{id}` | members | ingestion status |
 | `POST /retrieve` | members | ranked passages, no LLM; 30 per user per minute |
 | `POST /search` | members | cited answer or abstention; 30 per user and 300 in total per day |
+| `GET /workspace` | members | name, document counts, dataset snapshot, upload limits |
+| `GET /benchmark` | members | this workspace's latest M6 test-split results, or "not measured" |
 
 Another workspace's IDs always answer 404. Over-quota requests get 429 with `Retry-After`.
 
@@ -112,6 +130,7 @@ Reproduce everything from an empty database with
 ```bash
 uv run pytest                               # needs the Compose db running (uses atlas_test)
 uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests evaluation
+cd frontend && npm run build && npm run lint && npm test
 ```
 
 ## Documentation

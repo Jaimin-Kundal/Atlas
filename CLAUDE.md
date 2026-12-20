@@ -100,6 +100,7 @@ All Python commands run from the repository root (one uv project for backend/, s
 - Migrations (host): `uv run alembic upgrade head` (Compose runs them via the `migrate` service)
 - New migrations are hand-written; `tests/test_migrations.py` fails if models and migrations drift.
 - Frontend: `cd frontend && npm run dev | npm run build | npm run lint | npm test`
+  (Compose's `caddy` serves `frontend/dist` on http://localhost:8080 and proxies `/api/*`)
 
 ## Testing conventions
 - Tests run against a real Postgres+pgvector test database (atlas_test), not SQLite.

@@ -1,0 +1,32 @@
+# Local Caddy (M7): serves the built frontend and forwards /api/* to FastAPI, on one origin.
+#   cd frontend && npm run build    # Caddy serves frontend/dist
+#   docker compose -f infra/compose.yaml up -d --build
+#   open http://localhost:8080
+# M8 replaces ":80" with the real domain; Caddy then gets a Let's Encrypt certificate itself.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+
+	# The API, with the /api prefix removed (/api/search -> /search). The backend sets its own
+	# security headers on responses such as downloaded originals (CSP sandbox, nosniff).
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	# The single-page app: unknown paths fall back to index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			X-Frame-Options DENY
+		}
+	}
+}

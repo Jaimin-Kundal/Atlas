@@ -291,3 +291,35 @@ reviewed.
   without a keyword match abstains; 0.65 kept (ADR-018), close to Wix's upper edge (first wrong
   abstention at 0.67). Two "off-topic" questions (planets, tomatoes) keyword-match the large IBM
   corpus and pass the pre-check at any threshold; for those the model must abstain.
+
+## ADR-023: Frontend shape, one origin, session storage, numbers only from the API (M7)
+- **Decision (user):** React 19 + Vite + TypeScript + Tailwind v4, no router, state manager, UI
+  kit or chart library; four screens switched with plain state. Tests: Vitest + Testing Library
+  in jsdom; lint: ESLint + typescript-eslint + react-hooks. Exact versions in
+  `frontend/package-lock.json`. Helper dev packages beyond the approved list: `@eslint/js`,
+  `globals`, `@testing-library/jest-dom`, `@types/react`, `@types/react-dom` (config/typing only).
+- **One origin:** the browser only calls `/api/*`. Vite (dev) and Caddy (Compose, later M8)
+  strip the prefix and forward to FastAPI, so the backend needs no CORS configuration. Local
+  signed source links (API paths) get the same prefix in the browser.
+- **Caddy now (user):** `caddy:2.10.2-alpine` (multi-arch) serves `frontend/dist` read-only on
+  `127.0.0.1:8080`, plain HTTP. Static responses get a strict CSP (`default-src 'self'`, no
+  inline script, `frame-ancestors 'none'`), `nosniff`, `no-referrer`, `X-Frame-Options: DENY`.
+  API responses keep the backend's own headers. HTTPS and the domain come in M8.
+- **Token (user):** `sessionStorage` (survives a refresh, not closing the tab), never
+  `localStorage`; a 401 clears it and returns to the login screen. Trade-off: script injected
+  into the page could read it; mitigated by the short JWT expiry and the CSP. Memory-only was the
+  safer alternative but logs the user out on every refresh.
+- **Two read-only endpoints (user):** `GET /workspace` (name, role, document counts by status,
+  chunks, dataset snapshot = dataset/revision/license and first/last `imported_at` aggregated from
+  `source_metadata`, upload limits) and `GET /benchmark` (the newest `benchmark-test-*` folder
+  under `benchmark_results_root`, the caller's dataset only via `benchmark_datasets` slug map;
+  missing or malformed files mean `available: false`, never defaults). Both are tenant-scoped and
+  in the route access matrix. Compose mounts `evaluation/results` read-only into `api`. Rejected:
+  bundling `summary.json` into the build (ships every workspace's numbers to every user, needs a
+  rebuild when results change).
+- **No hard-coded numbers:** every count, metric and timing on screen comes from a response;
+  unmeasured values render "not measured". A test scans the UI source for measurement-like
+  literals (decimals, numbers with units); page tests check that the numbers shown are exactly the
+  mocked ones.
+- **Untrusted text:** passages, titles and answers are rendered as React text, never as HTML;
+  only `[S<n>]` markers whose label the backend validated become buttons.

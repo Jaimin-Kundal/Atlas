@@ -1,4 +1,4 @@
-"""ONE real Gemini call (M4 criterion 5). Opt-in only, and only after the user approves it:
+"""ONE real Gemini call (M4 criterion 5). Opt-in only, and only after explicit approval:
 
     uv run pytest -m cloud tests/test_gemini_smoke.py -s
 

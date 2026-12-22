@@ -69,7 +69,7 @@ DECISIONS.md disagree, DECISIONS.md wins (e.g. Gemini instead of Bedrock, bge-sm
 ## Approvals required (ask explicitly every time; approval does not carry over)
 - Creating, modifying or deleting ANY AWS resource (EC2, EBS, S3, IAM, Route 53, Budgets, ...)
   or any paid service.
-- AWS stays on the Free plan (ADR-011): only free-plan-eligible resources (t4g.small, gp3, S3,
+- AWS stays on the Free plan (ADR-011): only free-plan-eligible resources (t3.small per ADR-024, gp3, S3,
   Budgets); never anything that upgrades the account to Paid (AWS Organizations, Control Tower,
   Partner Network, Savings Plans/Reserved Instances, Marketplace offers). No ECR, Route 53,
   NAT gateway, load balancer or CloudWatch Logs agent. State the expected credit cost before
@@ -99,6 +99,10 @@ All Python commands run from the repository root (one uv project for backend/, s
 - Lint/type-check: `uv run ruff check . && uv run ruff format --check . && uv run mypy backend scripts tests evaluation`
 - Migrations (host): `uv run alembic upgrade head` (Compose runs them via the `migrate` service)
 - New migrations are hand-written; `tests/test_migrations.py` fails if models and migrations drift.
+- Deploy (M8; every run needs approval): build `atlas-backend:prod` + `frontend/dist` +
+  `infra/deploy/dump_db.sh`, then `infra/deploy/ship.sh ubuntu@<elastic-ip>`; on the server
+  `~/atlas/infra/deploy/prod.sh up -d` (settings in `~/atlas/prod.env`, created once by
+  `make_prod_env.sh`; originals go to S3 with `python -m scripts.upload_storage <folder>`)
 - Frontend: `cd frontend && npm run dev | npm run build | npm run lint | npm test`
   (Compose's `caddy` serves `frontend/dist` on http://localhost:8080 and proxies `/api/*`)
 

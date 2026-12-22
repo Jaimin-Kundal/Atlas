@@ -2,8 +2,8 @@
 
 Each entry records a decision, why it was made, and what it costs. Status is **Accepted** unless
 noted. A change to any of these needs a new ADR that supersedes the old one, never a silent edit.
-User-owned modules (RRF, tenant SQL, metrics) also get a "Reviewed by owner" entry here once
-reviewed.
+The modules I own by hand (RRF, tenant SQL, metrics) also get a "Reviewed" entry here once I
+have reviewed them.
 
 ---
 
@@ -16,7 +16,7 @@ reviewed.
   fallback). Scaling is future work (v0.5).
 
 ## ADR-002: Embeddings with BAAI/bge-small-en-v1.5, 384-d, local CPU inference via fastembed
-- **Decision (user):** use bge-small-en-v1.5 for the whole project, including the live demo,
+- **Decision:** use bge-small-en-v1.5 for the whole project, including the live demo,
   instead of Bedrock Titan Text Embeddings V2 (512-d).
 - **How:** fastembed (ONNX Runtime) wrapped in a small LangChain `Embeddings` subclass;
   L2-normalized vectors; the BGE query instruction prefix on queries only; model revision pinned
@@ -60,7 +60,7 @@ reviewed.
 - **Cost:** a small interface layer to maintain.
 
 ## ADR-009: Generation with the Google Gemini API (supersedes Bedrock ChatBedrockConverse / Nova)
-- **Decision (user):** use a Gemini API key for generation instead of Amazon Bedrock.
+- **Decision:** use a Gemini API key for generation instead of Amazon Bedrock.
 - **How:** `ChatGoogleGenerativeAI` from `langchain-google-genai`, behind a small adapter;
   structured output `{answer, citations: [chunk_id], abstained}`; model name, temperature and
   token limits in config (a low-cost Flash-tier model, chosen and verified at M4). Key only from
@@ -80,46 +80,26 @@ reviewed.
 - **Cost:** cross-arch builds are slower; arm64 wheel availability is checked during M1.
 
 ## ADR-011: Host on the AWS Free plan only (supersedes the t4g.medium sizing in MVP_PLAN §6)
-- **Decision (user):** everything must stay on the AWS **Free plan** (new-account model since
-  15 July 2025: $100 signup credit + up to $100 more from console activities). The account must
-  never be upgraded to the Paid plan for this project.
-- **What the Free plan means (official AWS pages, read 17 Dec 2026):**
-  - No real charges on the Free plan; usage beyond always-free limits is deducted from credits.
-  - The plan ends after **6 months or when credits run out, whichever comes first**. The account
-    is then suspended, data is kept 90 days, then deleted unless upgraded. **The live demo can
-    exist at most 6 months after account creation**; the demo video is the long-term fallback.
-  - Free-plan EC2 types: t3.micro, t3.small, **t4g.micro, t4g.small**, c7i-flex.large,
-    m7i-flex.large. **t4g.medium (the reference plan's choice) is not eligible.**
-  - Actions that silently upgrade to Paid: joining AWS Organizations, Control Tower, Partner
-    Network. Savings Plans/Reserved Instances/some Marketplace offers are blocked.
-- **Choice:** **t4g.small** (ARM64, 2 vCPU, 2 GiB RAM), CPU credits set to **standard** (t4g
-  defaults to *unlimited*, which bills surplus CPU), **16 GB gp3** EBS, one Elastic IP, private S3
-  bucket, Budgets. Region **ap-south-1** (Mumbai), subject to an availability check.
-- **Rough monthly credit burn** (us-east-1 list prices as a proxy; Mumbai to be checked in the
-  pricing calculator before launch): t4g.small ≈ $12.3 + gp3 16 GB ≈ $1.3 + public IPv4 ≈ $3.7
-  + S3/transfer ≈ cents → **≈ $17–18/month**, so $100 covers ~5 months. Not a verified quote.
+- **Decision:** everything stays on the AWS **Free plan** ($100 signup credit). The account
+  is never upgraded to Paid for this project.
+- **Free plan limits (official AWS pages, read 17 Dec 2026):** usage is deducted from the credit;
+  the plan ends after **6 months or when the credit runs out**, whichever comes first, and the
+  account is then suspended. The demo video is the long-term fallback. Free-plan EC2 types include
+  t3.small and t4g.small (not t4g.medium). Joining AWS Organizations, Control Tower or Partner
+  Network upgrades the account to Paid.
+- **Choice:** t4g.small (changed to t3.small by ADR-024), CPU credits **standard**, 16 GB gp3,
+  one Elastic IP, private S3 bucket, Budgets, region **ap-south-1** (Mumbai).
 - **Consequences:**
   - **2 GiB RAM** for Postgres + api + worker + Caddy: Postgres tuned small, uvicorn single
-    process, the worker loads the bge model lazily only while a job runs, 2 GB swap file.
-  - Nothing is built on the instance: arm64 images are built locally (buildx) and copied with
-    `docker save | ssh docker load` (no ECR). The corpus is indexed locally and restored with
-    `pg_dump`/`pg_restore`. The frontend is built locally.
-  - No Route 53 hosted zone or paid domain: a free DNS name (e.g. DuckDNS) pointing at the
-    Elastic IP, with Caddy + Let's Encrypt for HTTPS.
-  - No CloudWatch Logs agent (log ingestion costs credits); basic EC2 metrics + `docker logs`.
-  - Budgets must be set to track cost **before credits** (otherwise net cost is $0 and alerts
-    never fire).
-  - EC2 is launched as late as possible (M8) to save credits, but the 6-month clock runs from
-    account creation regardless.
-- **Alternatives considered (17 Dec 2026):** Oracle Cloud Always Free (forever free, ~12 GB ARM,
-  but idle-reclamation, capacity and account-ban risks, and not AWS); Azure for Students (12
-  months); GCP e2-micro (1 GB, too small); HF Spaces + Neon (free-tier restrictions reported,
-  splits the architecture). **User chose AWS.** The stack stays provider-agnostic (Compose,
-  S3-compatible storage, pg_dump backups), so moving to another host when the Free plan ends is a
-  re-deploy, not a rewrite. That move is a future option, not a commitment.
-- **Fallback if 2 GiB proves too small:** run the worker inside the api process in prod (one model
-  copy) before considering any larger instance. Larger free-eligible types (c7i-flex.large,
-  m7i-flex.large) burn credits several times faster.
+    process, the worker loads the bge model lazily, 2 GB swap file.
+  - Nothing is built or indexed on the instance: the image is built locally and copied with
+    `docker save | ssh docker load` (no ECR), the corpus is restored with `pg_dump`/`pg_restore`,
+    the frontend is built locally.
+  - No Route 53 or paid domain: a free DuckDNS name, with Caddy + Let's Encrypt for HTTPS.
+  - No CloudWatch Logs agent; basic EC2 metrics + `docker logs`.
+  - The budget tracks usage **before credits** (otherwise alerts never fire).
+- **Fallback if 2 GiB proves too small:** run the worker inside the api process (one model copy)
+  before considering a larger instance.
 
 ## ADR-012: Official BAAI bge-small ONNX weights at a pinned revision (refines ADR-002)
 - **Finding (M2):** fastembed's built-in `BAAI/bge-small-en-v1.5` actually downloads
@@ -178,7 +158,7 @@ reviewed.
   keyword-only use never loads it.
 - **Measured (this laptop, Compose):** api 120.7 MiB at start → 314.4 MiB after the first semantic
   query (~+194 MiB); first query embed 761 ms (model load), then ~16–22 ms per query.
-- **Cost on t4g.small (2 GiB):** api ~315 MiB + worker up to ~530 MB while indexing + Postgres +
+- **Cost on the 2 GiB server:** api ~315 MiB + worker up to ~530 MB while indexing + Postgres +
   Caddy. Indexing happens locally before deployment (ADR-011), so in production the worker is
   mostly idle. If memory is still too tight, ADR-011's fallback (worker inside the api process,
   one model copy) applies. To be measured on the instance in M8.
@@ -200,7 +180,7 @@ reviewed.
   defaults), so answers can vary between runs; the setting is kept for models that honour it.
   Gemini latency on real questions: not measured yet.
 
-## ADR-018: Evidence policy before generation (user-owned)
+## ADR-018: Evidence policy before generation (owned and reviewed by hand)
 - **Rule:** no context → abstain; any context chunk found by keyword (FTS matched every query
   term) → generate; else best cosine similarity ≥ `evidence_min_similarity` → generate; else
   abstain. Abstaining here never calls the model.
@@ -214,7 +194,7 @@ reviewed.
   set. Recalibrate on the full corpus in M6 (and check Wix separately). It is a pre-filter, not a
   relevance judge: in-domain unanswerable questions pass it, and the model must abstain on them.
 
-## ADR-019: Answer format, citation validation and failure handling (user-owned validation)
+## ADR-019: Answer format, citation validation and failure handling (validation owned by hand)
 - **Short labels:** the model sees chunks as `S1..Sn` (by context rank), not UUIDs: fewer tokens
   and far less chance of a mangled ID. Labels map back to chunk IDs for this request only.
 - **Own parsing:** we ask Gemini for JSON with a schema but parse and validate it ourselves with
@@ -232,10 +212,10 @@ reviewed.
   process, no checkpointer (no state survives a request).
 
 ## ADR-020: Quotas in Postgres, request size limits, statement timeout (M5)
-- **Decision (user):** fixed-window counters in a `usage_counters` table (migration 0002), not
+- **Decision:** fixed-window counters in a `usage_counters` table (migration 0002), not
   in process memory and not Redis (out of scope). One atomic `INSERT ... ON CONFLICT DO UPDATE
   ... RETURNING count` per check; tested exact under 8 parallel threads.
-- **Limits (user, "demo-safe"):** `/search` 30 per user per day and 300 global per day (the
+- **Limits ("demo-safe"):** `/search` 30 per user per day and 300 global per day (the
   global one caps Gemini usage); `/retrieve` 30 per user per minute. All configurable. 429 with
   `Retry-After`. The per-user check runs first, so a user over their own limit never spends the
   global quota. Denied requests are counted too.
@@ -254,7 +234,7 @@ reviewed.
   jobs). For admin-only routes the role check runs first, so a member gets the same 403 for
   their own, another tenant's and a random ID. The answer doesn't depend on the ID, so nothing
   leaks (tested); this is how CLAUDE.md's "404, not 403" rule is applied to role failures.
-- **Source links (user):** `GET /documents/{id}/source` returns `{url, expires_in}` after the
+- **Source links:** `GET /documents/{id}/source` returns `{url, expires_in}` after the
   normal token check. S3: a presigned GET (5 min). Local disk: an API download link with an
   HMAC-SHA256 over user, organization, document and expiry, keyed by a purpose-derived key from
   the JWT secret. The download re-checks that the user still belongs to the organization and
@@ -268,7 +248,7 @@ reviewed.
   so its fenced write fails and it writes nothing (tested).
 
 ## ADR-022: Benchmark protocol (M6)
-- **Corpus (user):** all 1,144 IBM documents; Wix = gold articles of 50 seeded expert questions
+- **Corpus:** all 1,144 IBM documents; Wix = gold articles of 50 seeded expert questions
   + seeded distractors = 500 articles. Pinned dataset revisions; seed 13.
 - **Splits:** IBM's own `train` (45, tuning) / `test` (30, final). WixQA has no split, so 50
   expert questions were fixed once in `evaluation/manifests/wix_questions.json`: 20 `dev`
@@ -281,7 +261,7 @@ reviewed.
   zero-width interval, which is not certainty.
 - **Latency:** the service's measured total per query (query embedding included), single
   process, sequential, after one untimed warm-up per method; nearest-rank P50/P95.
-- **Reproduction (user):** `python -m evaluation.reproduce` drops and recreates a separate
+- **Reproduction:** `python -m evaluation.reproduce` drops and recreates a separate
   `atlas_bench` database and `data/bench_storage`, never the dev data.
 - **Finding:** keyword search (FTS, all terms required) returns nothing for 27/30 Wix test
   questions (long, conversational) and 7/30 IBM test questions, so Wix hybrid ≈ semantic. Changing
@@ -293,7 +273,7 @@ reviewed.
   corpus and pass the pre-check at any threshold; for those the model must abstain.
 
 ## ADR-023: Frontend shape, one origin, session storage, numbers only from the API (M7)
-- **Decision (user):** React 19 + Vite + TypeScript + Tailwind v4, no router, state manager, UI
+- **Decision:** React 19 + Vite + TypeScript + Tailwind v4, no router, state manager, UI
   kit or chart library; four screens switched with plain state. Tests: Vitest + Testing Library
   in jsdom; lint: ESLint + typescript-eslint + react-hooks. Exact versions in
   `frontend/package-lock.json`. Helper dev packages beyond the approved list: `@eslint/js`,
@@ -301,15 +281,15 @@ reviewed.
 - **One origin:** the browser only calls `/api/*`. Vite (dev) and Caddy (Compose, later M8)
   strip the prefix and forward to FastAPI, so the backend needs no CORS configuration. Local
   signed source links (API paths) get the same prefix in the browser.
-- **Caddy now (user):** `caddy:2.10.2-alpine` (multi-arch) serves `frontend/dist` read-only on
+- **Caddy now:** `caddy:2.10.2-alpine` (multi-arch) serves `frontend/dist` read-only on
   `127.0.0.1:8080`, plain HTTP. Static responses get a strict CSP (`default-src 'self'`, no
   inline script, `frame-ancestors 'none'`), `nosniff`, `no-referrer`, `X-Frame-Options: DENY`.
   API responses keep the backend's own headers. HTTPS and the domain come in M8.
-- **Token (user):** `sessionStorage` (survives a refresh, not closing the tab), never
+- **Token:** `sessionStorage` (survives a refresh, not closing the tab), never
   `localStorage`; a 401 clears it and returns to the login screen. Trade-off: script injected
   into the page could read it; mitigated by the short JWT expiry and the CSP. Memory-only was the
   safer alternative but logs the user out on every refresh.
-- **Two read-only endpoints (user):** `GET /workspace` (name, role, document counts by status,
+- **Two read-only endpoints:** `GET /workspace` (name, role, document counts by status,
   chunks, dataset snapshot = dataset/revision/license and first/last `imported_at` aggregated from
   `source_metadata`, upload limits) and `GET /benchmark` (the newest `benchmark-test-*` folder
   under `benchmark_results_root`, the caller's dataset only via `benchmark_datasets` slug map;
@@ -323,3 +303,12 @@ reviewed.
   mocked ones.
 - **Untrusted text:** passages, titles and answers are rendered as React text, never as HTML;
   only `[S<n>]` markers whose label the backend validated become buttons.
+
+## ADR-024: x86 t3.small instead of ARM t4g.small (amends ADR-011, M8)
+- **Decision (20 Dec 2026):** the server is an **EC2 t3.small** (x86_64, 2 vCPU, 2 GiB,
+  Free-plan eligible). Everything else in ADR-011 stands.
+- **Why:** the laptop is x86_64, so the image it builds runs on the server as is. ARM would need
+  emulated builds on the laptop or building on the server.
+- **Cost:** ≈ $21.5/month of credit in Mumbai (third-party price lists, not a verified quote), so
+  the $100 lasts ≈ 4.6 months. The real rate is read from Billing in M8.4.
+- The Dockerfile still supports arm64; only the shipped image is x86_64.

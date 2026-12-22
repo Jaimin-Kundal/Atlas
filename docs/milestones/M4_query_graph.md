@@ -1,7 +1,7 @@
 # Milestone 4: LangGraph query graph, citations, abstention, `POST /search`
 
 **Status:** implemented on branch `m4-query-graph`, 18 Dec 2026. All five criteria shown to
-pass; criterion 5 (one real Gemini call) was run once, with your explicit approval.
+pass; criterion 5 (one real Gemini call) was run once, explicitly approved.
 **Scope:** `backend/rag/{state,graph,nodes,prompt,evidence,citations,llm}.py`, `POST /search`,
 `scripts/calibrate_evidence.py`, tests. New dependencies (both named in CLAUDE.md's fixed
 choices): `langgraph` 1.3.4, `langchain-google-genai` 4.6.0 (pulls `google-genai` 3.11.1).
@@ -134,6 +134,6 @@ Gemini latency: **not measured**.
 ## Ownership task
 
 `backend/rag/evidence.py` (evidence policy) and `backend/rag/citations.py` (citation validation)
-are yours. Walk through them with the notes in
+are mine to own. I walk through them with the notes in
 [`docs/WALKTHROUGH.md`](../WALKTHROUGH.md#m4-query-graph-citations-abstention), check the
-calibration table above, and record your review in `docs/DECISIONS.md`.
+calibration table above, and record the review in `docs/DECISIONS.md`.

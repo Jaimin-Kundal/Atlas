@@ -2,7 +2,7 @@
 
 **Status:** branch `m6-benchmark`, 18 Dec 2026; not committed yet. M6a (retrieval benchmark,
 local, no LLM): done. M6b (answer quality vs an LLM-only Gemini baseline): the approved run is
-done and graded by you, blind to the method label.
+done and graded by hand, blind to the method label.
 **Scope:** full IBM corpus + Wix bench subset, `evaluation/{questions,metrics,benchmark,
 reproduce}.py`, threshold re-calibration on the full corpus, the full corpus in the dev database.
 No new dependencies, no AWS. Gemini: only the one approved M6b run below (40 attempts).
@@ -138,7 +138,7 @@ graded CSV**, then:
     uv run --group data python -m evaluation.answers \
         --report evaluation/results/answers-20261218T123056Z --sheet ~/Downloads/grading_sheet_graded.csv
 
-The same rows are in `grading_sheet.csv` if you prefer a spreadsheet. Blinding is partial:
+The same rows are in `grading_sheet.csv` for grading in a spreadsheet. Blinding is partial:
 answers with citations and passages are visibly the rag ones; only the label and order are
 hidden. (The page's script was exercised
 headlessly in Node with a minimal DOM: 40 cards, grading by click and keyboard, 40/40 progress,
@@ -146,7 +146,7 @@ CSV export read back by `--report`. It was not viewed in a real browser here: no
 
 ### Results (20 questions per condition)
 
-Graded by you in `grading.html`, blind to the method label (`grading_sheet_user.csv`). You
+Graded by hand in `grading.html`, blind to the method label (`grading_sheet_user.csv`). I
 revised 9 grades after a second look, all toward the reference (notes in the sheet). Via
 `--report`:
 
@@ -199,8 +199,8 @@ Citation support (rag answers with sources): 15 yes, 1 partly, of 16.
 
 ## Ownership task
 
-`evaluation/metrics.py` is yours (Recall, MRR, nDCG, percentile, bootstrap). Walk through it with
-the M6 section of the walkthrough and the hand-computed tests, then record your review in
+`evaluation/metrics.py` is mine to own (Recall, MRR, nDCG, percentile, bootstrap). I walk through it with
+the M6 section of the walkthrough and the hand-computed tests, then record the review in
 `docs/DECISIONS.md`.
 
 ## Final check

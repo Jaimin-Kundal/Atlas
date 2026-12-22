@@ -76,6 +76,6 @@ query loaded the model (about +194 MiB). The worker was idle at 153.5 MiB (it pe
 
 ## Ownership task
 
-`rrf.py` and the tenant SQL in `keyword.py` and `semantic.py` are yours. Walk through them with the
+`rrf.py` and the tenant SQL in `keyword.py` and `semantic.py` are mine to own. I walk through them with the
 line-by-line notes in [`docs/WALKTHROUGH.md`](../WALKTHROUGH.md#m3-retrieval), then record
-your review in `docs/DECISIONS.md` (as for M2's job queue).
+the review in `docs/DECISIONS.md` (as for M2's job queue).

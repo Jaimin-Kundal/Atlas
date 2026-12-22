@@ -36,7 +36,10 @@ COPY alembic.ini ./
 COPY backend ./backend
 COPY scripts ./scripts
 
-RUN useradd --system --uid "${APP_UID}" --no-create-home atlas
+# The storage folder exists in the image, owned by the app user, so a new named volume mounted
+# there (compose.prod.yaml) starts writable instead of root-owned (found in the M8 rehearsal).
+RUN useradd --system --uid "${APP_UID}" --no-create-home atlas \
+    && mkdir -p /app/data/storage && chown -R atlas /app/data
 USER atlas
 
 EXPOSE 8000

@@ -73,7 +73,7 @@ explanations of every milestone in one place. This file keeps the evidence.
 - Throughput was measured on this laptop only; EC2 numbers come in M8.
 
 ## Ownership task
-Review the claim SQL and fencing in `backend/ingestion/jobs.py` (the plan asks you to be able to
-explain transactions and job leasing) and record your review in `docs/DECISIONS.md`. The
+I review the claim SQL and fencing in `backend/ingestion/jobs.py` (the plan asks me to be able to
+explain transactions and job leasing) and record the review in `docs/DECISIONS.md`. The
 explanation, with a failure timeline and review questions, is in
 [`docs/WALKTHROUGH.md`](../WALKTHROUGH.md#backendingestionjobspy-the-job-queue-in-depth).

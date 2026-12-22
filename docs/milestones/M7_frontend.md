@@ -1,9 +1,9 @@
 # Milestone 7: Frontend
 
 **Status:** branch `m7-frontend`, 20 Dec 2026; not committed yet. Built, tested, and walked
-through in the browser by you (criterion 2).
+through in the browser (criterion 2).
 **Scope:** React + Vite + TypeScript + Tailwind app (`frontend/`), `GET /workspace` and
-`GET /benchmark`, Caddy in Compose. Gemini was called only from your browser during the walk-through (one call per question).
+`GET /benchmark`, Caddy in Compose. Gemini was called only from the browser during the walk-through (one call per question).
 
 How the code works: [`docs/WALKTHROUGH.md`](../WALKTHROUGH.md#m7-frontend). Decisions: ADR-023.
 
@@ -12,7 +12,7 @@ How the code works: [`docs/WALKTHROUGH.md`](../WALKTHROUGH.md#m7-frontend). Deci
 | # | Criterion | Evidence |
 |---|---|---|
 | 1 | `npm run build`, `npm run lint`, `npm test` pass | build: "✓ built" (JS 245.6 kB, 76.4 kB gzip; CSS 17.5 kB); lint: no output (0 problems); test: "Test Files 6 passed (6), Tests 18 passed (18)" |
-| 2 | Two-minute demo works end to end locally against the real backend | Your browser walk-through (you reported all steps working), cross-checked in the API log since the last restart: 8 answered searches (`POST /search` 200, no generation errors from 07:24 UTC), 1 cross-tenant `GET /documents/{id}` → 404 and 11 own-document → 200, an admin upload (`POST /documents` 202) whose job ran to `succeeded` in 1 attempt (`sample.txt` → `indexed`, polled 2× by the UI). The log shows **no playground (`POST /retrieve`) requests** from the browser since the restart; the playground was checked through Caddy with the real stack instead (below). Non-LLM checks through Caddy below |
+| 2 | Two-minute demo works end to end locally against the real backend | Browser walk-through (all steps working), cross-checked in the API log since the last restart: 8 answered searches (`POST /search` 200, no generation errors from 07:24 UTC), 1 cross-tenant `GET /documents/{id}` → 404 and 11 own-document → 200, an admin upload (`POST /documents` 202) whose job ran to `succeeded` in 1 attempt (`sample.txt` → `indexed`, polled 2× by the UI). The log shows **no playground (`POST /retrieve`) requests** from the browser since the restart; the playground was checked through Caddy with the real stack instead (below). Non-LLM checks through Caddy below |
 | 3 | No hard-coded or fake numbers in the UI | `noHardcodedNumbers.test.ts` scans every UI source file: no decimal literals, no numbers with units. Page tests render mocked responses and assert the shown values are exactly the mocked ones (timings, metrics, intervals, counts, tokens). Missing values render "not measured" |
 | — | Python lint, types, tests | ruff "All checks passed!" (106 files formatted), mypy "Success: no issues found in 101 source files", pytest "274 passed, 1 deselected" (264 before M7 + 10 new: 6 in `test_workspace_api.py`, 4 access-matrix cases for the two new routes) |
 

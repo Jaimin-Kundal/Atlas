@@ -2,7 +2,7 @@
 
     uv run --group data python -m evaluation.reproduce            # ~25 min on a laptop CPU
 
-Steps, all against a SEPARATE database and storage folder (your dev data is never touched):
+Steps, all against a SEPARATE database and storage folder (the dev data is never touched):
   1. drop + create the `atlas_bench` database, delete data/bench_storage
   2. alembic upgrade head
   3. seed the demo workspaces          (scripts.seed_demo)

@@ -8,7 +8,7 @@
   An abstention before generation costs nothing.
 * Condition "llm_only": the same chat model and settings, the question only, no sources.
 * Calls are spaced >= --spacing seconds apart (free-tier rate limits). Real calls happen ONLY
-  with --run, which needs the user's explicit approval each time (CLAUDE.md).
+  with --run, which is approved explicitly each time (CLAUDE.md).
 
 Outputs (evaluation/results/answers-<run>/): answers.jsonl (everything), grading_sheet.csv (one
 row per answer, shuffled, condition hidden), grading.html (the same rows as an offline grading

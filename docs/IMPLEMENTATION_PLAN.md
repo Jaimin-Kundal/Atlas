@@ -4,18 +4,18 @@ Reference spec: `docs/MVP_PLAN.md`. Decisions: `docs/DECISIONS.md` (they overrid
 differ). Working rules: `CLAUDE.md`.
 
 **Current status:** M1 implemented on branch `m1-foundation` (17 Dec 2026), all acceptance criteria
-verified; awaiting your sign-off. M2 needs explicit approval.
+verified.
 
 ## Agreed changes from the reference plan
 - Embeddings: **bge-small-en-v1.5 (384-d), local CPU**, everywhere including the demo (ADR-002).
 - Generation: **Google Gemini API** via `langchain-google-genai` (ADR-009). **No Bedrock.**
 - AWS is used **only for hosting** (EC2, EBS, S3, IAM, Budgets), and only in M8 with approval.
-- AWS stays on the **Free plan** with the $100 credit: **t4g.small** (2 GiB), not t4g.medium
+- AWS stays on the **Free plan** with the $100 credit: **t3.small** (x86, 2 GiB; ADR-024 replaced t4g.small), not t4g.medium
   (ADR-011). The account is never upgraded to Paid for this project.
 
 ## How every milestone runs
-branch (`mN-name`) → written proposal → **your approval** → implementation → acceptance criteria
-shown passing with real command output → **your sign-off** → next milestone.
+branch (`mN-name`) → written proposal → **approval** → implementation → acceptance criteria
+shown passing with real command output → **sign-off** → next milestone.
 
 Mapping to the reference four-day schedule: M1–M3 ≈ Day 1, M4–M5 ≈ Day 2, M6–M7 ≈ Day 3, M8 ≈ Day 4.
 
@@ -35,7 +35,7 @@ public. The only outbound model traffic is api → Gemini API.
 
 ---
 
-## M1: Foundation (repo, stack, schema, auth). Needs your approval to start
+## M1: Foundation (repo, stack, schema, auth)
 
 **Scope**
 - `git init`, the repo skeleton from MVP_PLAN §8, `.gitignore`, `.env.example`, `LICENSES.md` stub.
@@ -131,8 +131,8 @@ cleaning HTML/markdown in the IBM pages.
 - Structured output `{answer, citations: [chunk_id], abstained}`; invalid citation IDs → safe
   abstention. The prompt marks sources as untrusted data. Context and output token limits.
 
-**Depends on:** M3. **Gates:** (a) you put your Gemini key in your local `.env` yourself (never
-pasted into chat or committed); (b) the first real Gemini call needs your approval. Everything is
+**Depends on:** M3. **Gates:** (a) I put my Gemini key in my local `.env` by hand (never
+pasted into chat or committed); (b) the first real Gemini call is approved explicitly. Everything is
 built and tested with a fake chat model first.
 
 **Acceptance criteria**
@@ -193,7 +193,7 @@ subset benchmark; CPU time for indexing ~2k docs (measured).
 ## M7: Frontend
 
 **Status:** implemented on branch `m7-frontend` (20 Dec 2026); evidence in
-`docs/milestones/M7_frontend.md`. Awaiting the end-to-end demo run and your sign-off.
+`docs/milestones/M7_frontend.md`. End-to-end demo run done locally.
 
 **Scope:** React + Vite + TS + Tailwind.
 - Login + workspace indicator; Search (answer, citations, passages, loading/error/abstention);
@@ -211,31 +211,31 @@ subset benchmark; CPU time for indexing ~2k docs (measured).
 
 ## M8: AWS release on the Free plan. Every step needs explicit approval
 
-Target (ADR-011): ap-south-1, **t4g.small** (ARM64, 2 vCPU, 2 GiB), CPU credits **standard**,
-16 GB gp3, one Elastic IP, private S3, Budgets. Estimated credit burn ≈ $17–18/month (not a
-verified quote); the Free plan ends 6 months after account creation at the latest.
+Target (ADR-011, ADR-024): ap-south-1, **t3.small** (x86_64, 2 vCPU, 2 GiB), CPU credits
+**standard**, 16 GB gp3, one Elastic IP, private S3, Budgets. ≈ $21.5/month of credit (ADR-024);
+the Free plan ends 6 months after account creation at the latest.
 
-- **M8.0 Account readiness (read-only, done by you, can happen any time):** in the console check
+- **M8.0 Account readiness (read-only, in the console, any time):** in the console check
   Billing and Cost Management → **Free Tier** (confirm "Free plan" and days remaining) and →
   **Credits** (balance and expiry). Note the account creation date: the demo can stay up only until
-  6 months after it. Optional: the console's "Explore AWS" activities can add up to $100 more
-  credit; only do the ones that don't leave resources running.
+  6 months after it.
 - **M8.1 (approval):** AWS Budgets first: a monthly cost budget that **excludes credits** (so it
   tracks real burn), alerts at $5 / $15 / $25, plus Free Tier usage email alerts. Then a private S3
   bucket (Block Public Access, tenant-prefixed keys) and a least-privilege IAM instance role
   (that bucket only). MFA on the root user; daily work through an IAM user/role, not root.
-- **M8.2 (approval + pricing calculator check for Mumbai):** EC2 t4g.small, Ubuntu arm64,
+- **M8.2 (approval + pricing calculator check for Mumbai):** EC2 t3.small, Ubuntu x86_64,
   **credit specification = standard**, 16 GB encrypted gp3, Elastic IP; security group 80/443
-  public, 22 from your IP only. 2 GB swap file.
-- **M8.3:** arm64 images built locally (buildx) and copied with `docker save | ssh docker load`;
+  public, 22 from my IP only. 2 GB swap file.
+- **M8.3:** x86_64 images built locally (same architecture as the laptop, ADR-024) and copied with
+  `docker save | ssh docker load`;
   frontend built locally; corpus restored with `pg_dump`/`pg_restore` (no embedding or building on
   the instance). Secrets in a host `.env` (mode 600, outside the repo, includes `GOOGLE_API_KEY`).
   Free DNS name (e.g. DuckDNS) → Elastic IP, Caddy + Let's Encrypt HTTPS. Postgres tuned for
   2 GiB; worker loads the model lazily. Migrations, seeded read-only accounts.
 - **M8.4:** live smoke tests (/health, real QA, all isolation paths, restart persistence), memory
-  headroom measured under a short load test, DB backup downloaded to your machine + restore test,
+  headroom measured under a short load test, DB backup downloaded to my laptop + restore test,
   README, ARCHITECTURE.md, demo video, résumé bullets from measured numbers.
-- **Teardown plan (documented, run when you decide):** terminate the instance, release the Elastic
+- **Teardown plan (documented, run when I decide):** terminate the instance, release the Elastic
   IP, delete the EBS volume and S3 bucket. A stopped instance still burns credits for EBS + IP.
 
 **Acceptance criteria:** HTTPS demo reachable; all isolation tests pass against the live URL;
@@ -243,7 +243,7 @@ data survives a reboot; Billing shows the account still on the Free plan and the
 matches the estimate within reason after the first week.
 
 **Challenges:** 2 GiB RAM is tight (mitigations in ADR-011; fallback: worker inside the api
-process); the hard 6-month end of the Free plan; ap-south-1 availability of t4g.small and its exact
+process); the hard 6-month end of the Free plan; ap-south-1 availability of t3.small and its exact
 price; the free DNS provider is a third party; credits deplete even while the instance is stopped
 (EBS + IPv4).
 
@@ -259,5 +259,4 @@ price; the free DNS provider is a third party; credits deplete even while the in
 
 ## Future (not built in v0.1)
 GitLab handbook tenant; RAGAS; LangSmith; database RLS; HNSW tuning; reranking and query rewriting;
-connectors and document-level ACLs; caching and parallel workers; managed DB and horizontal scaling;
-re-hosting the demo (e.g. Oracle Cloud Always Free) before the AWS Free plan ends (ADR-011).
+connectors and document-level ACLs; caching and parallel workers; managed DB and horizontal scaling.

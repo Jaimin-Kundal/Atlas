@@ -97,5 +97,5 @@ container; data lives in the named volume.)
 
 ## Ownership task
 
-Read the access matrix and the quota SQL (`backend/services/quotas.py`) with the walkthrough, and
-record your review in `docs/DECISIONS.md`.
+I read the access matrix and the quota SQL (`backend/services/quotas.py`) with the walkthrough, and
+record the review in `docs/DECISIONS.md`.

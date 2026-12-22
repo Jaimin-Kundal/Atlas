@@ -144,7 +144,7 @@ Use StateGraph with distinct `keyword_hits` and `semantic_hits` state fields, a 
 - **RRF:** score(chunk) = sum of 1 / (60 + rank) over lists containing the chunk; missing entries contribute zero. Deduplicate and sort with a stable tie-breaker; select top 5 as starting context.
 - **Generation:** use ChatBedrockConverse and explicit prompt/context. Treat source text as untrusted content. Require structured citations referencing supplied chunk IDs; reject invalid references and return a safe abstention if needed. Citation existence does not establish factual support.
 
-LangChain handles reusable integration components; LangGraph controls workflow. You own SQL, RRF, tenant checks, evidence policy, citation validation and benchmark logic. Do not use Bedrock Knowledge Bases or an opaque end-to-end RAG chain for the core MVP.
+LangChain handles reusable integration components; LangGraph controls workflow. I own SQL, RRF, tenant checks, evidence policy, citation validation and benchmark logic. Do not use Bedrock Knowledge Bases or an opaque end-to-end RAG chain for the core MVP.
 
 ## 5. Evaluation, security and demo interface
 
@@ -188,7 +188,7 @@ Avoid decorative analytics and fabricated sample values in the live product. Use
 | EBS | 20 GB encrypted gp3 initially; monitor actual corpus and DB usage. |
 | S3 | Private bucket, tenant-prefixed keys, blocked public access. |
 | Bedrock | Titan V2 embeddings and low-cost available Nova model; verify region and quotas. |
-| IAM / networking | Least-privilege instance role, SSH restricted to your IP, HTTP/HTTPS only; internal DB. |
+| IAM / networking | Least-privilege instance role, SSH restricted to my IP, HTTP/HTTPS only; internal DB. |
 | Caddy / CloudWatch / Budgets | TLS with configured DNS, health logs, cost monitoring and alerts. |
 
 ### Deployment sequence
@@ -205,7 +205,7 @@ Use $25–35/month as a conservative planning allowance for an ARM instance, sto
 
 During development, run Compose locally and use small corpus batches. Avoid GPU VMs, RDS, OpenSearch, NAT gateways, load balancers, EKS and ECS in v0.1. Release unused resources when finished; stopping EC2 does not eliminate all charges. If Bedrock is unavailable, use an approved provider adapter for development and clearly disclose the difference in the demo.
 
-## 7. Four-day execution plan and Claude Code workflow
+## 7. Four-day execution plan and development workflow
 
 | Day | Work and exit criterion |
 |---|---|
@@ -216,9 +216,9 @@ During development, run Compose locally and use small corpus batches. Avoid GPU 
 
 Fallback: index smaller labeled subsets of both datasets, use a CLI benchmark rather than a full evaluation dashboard and defer GitLab, RAGAS, LangSmith and advanced styling. Preserve authorization, testing, HTTPS and honest measurement. Four days is a target, not a guarantee.
 
-### Claude Code development contract
+### Working with Claude Code
 
-Save this Markdown file as `docs/MVP_PLAN.md`. Create `CLAUDE.md` with these persistent instructions:
+I use Claude Code as a coding assistant. This plan is `docs/MVP_PLAN.md`; `CLAUDE.md` holds its standing instructions:
 
 - Read the MVP plan; stay within scope. Use LangChain and LangGraph explicitly. No autonomous agents, Redis, Kubernetes or microservices in v0.1.
 - Before edits: propose the approach, files, alternatives, acceptance tests and trade-offs; wait for approval. Work in small feature branches and review diffs.
@@ -227,7 +227,7 @@ Save this Markdown file as `docs/MVP_PLAN.md`. Create `CLAUDE.md` with these per
 
 ### Personal ownership and interview preparation
 
-Personally implement or review RRF, tenant-filtered SQL and evaluation metrics. Explain cosine similarity, FTS indexes, rank fusion, database transactions, job leasing, graph routing and cloud IAM. Modify a core module yourself, run tests, and record decisions in `docs/DECISIONS.md`. Review Claude-generated code and keep meaningful commits; describe AI assistance honestly if asked.
+I implement or review RRF, tenant-filtered SQL and evaluation metrics. Explain cosine similarity, FTS indexes, rank fusion, database transactions, job leasing, graph routing and cloud IAM. I modify a core module myself, run tests, and record decisions in `docs/DECISIONS.md`. I review AI-assisted code, keep meaningful commits, and describe the AI assistance honestly if asked.
 
 Suggested milestones: foundation → ingestion → retrieval → graph/generation → security verification → benchmark → UI → AWS release. Require passing tests and acceptance criteria before moving on.
 

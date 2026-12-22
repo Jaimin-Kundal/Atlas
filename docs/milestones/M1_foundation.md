@@ -20,8 +20,8 @@ Also verified: the seed script is idempotent (second run creates nothing new), a
 container restart (`4 users after restart`).
 
 ### Problems found and fixed during M1
-- **`.env` is protected by a local hook**, so Claude can neither write nor read it. Added
-  `scripts/init_env.py`, which the user runs once.
+- **`.env` is protected by a local hook**, so the coding assistant can neither write nor read it.
+  Added `scripts/init_env.py`, which I run once by hand.
 - **Seed bug:** the seed script read passwords from the process environment, but `.env` is not
   loaded there. It now loads `.env` through pydantic-settings, like the app.
 - **Ruff edited `docs/MVP_PLAN.md`** (one blank line in a code example). Reverted, and `docs/` is
@@ -44,5 +44,5 @@ explanations of every milestone in one place. This file keeps the evidence.
 - `/health` is public and shows the pgvector version: a small, accepted information leak.
 
 ## Ownership task (from the reference plan)
-Review the tenant-filtered SQL yourself: `backend/services/documents.py` and the composite foreign
+I review the tenant-filtered SQL myself: `backend/services/documents.py` and the composite foreign
 keys in `backend/database/models.py`. Record the review in `docs/DECISIONS.md`.

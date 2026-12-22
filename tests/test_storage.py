@@ -71,3 +71,21 @@ def test_s3_roundtrip_with_encryption(s3: S3Storage) -> None:
 def test_s3_backend_requires_a_bucket(settings: Settings) -> None:
     with pytest.raises(StorageError, match="S3_BUCKET"):
         make_storage(settings.model_copy(update={"storage_backend": "s3", "s3_bucket": None}))
+
+
+def test_upload_storage_keeps_keys_and_skips_junk(s3: S3Storage, tmp_path: Path) -> None:
+    from scripts.upload_storage import upload
+
+    org, doc = "9cff3d4a-c404-42a7-a248-f78eeffd8772", "441be4f7-96a1-40d7-b2b1-82404165957a"
+    good = tmp_path / org / doc / "5725d70b192d07fe.md"
+    good.parent.mkdir(parents=True)
+    good.write_bytes(b"# Doc")
+    (good.parent / ".upload-abc").write_bytes(b"half")  # temp file left by a crash
+    (good.parent / "5725d70b192d07fe.exe").write_bytes(b"x")  # not on the allow-list
+    (tmp_path / "notes.txt").write_bytes(b"x")  # wrong layout
+
+    assert upload(tmp_path, s3) == (1, 3)
+    key = f"{org}/{doc}/5725d70b192d07fe.md"
+    assert s3.get(key) == b"# Doc"
+    assert s3._client.head_object(Bucket="atlas-test", Key=key)["ContentType"] == "text/markdown"
+    assert s3._client.list_objects_v2(Bucket="atlas-test")["KeyCount"] == 1

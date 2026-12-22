@@ -6,8 +6,8 @@ the code changes; when they disagree, the code wins and this file gets fixed.
 - **Evidence** (acceptance criteria, command output, measured numbers) lives in
   `docs/milestones/Mx_*.md`.
 - **Decisions and their reasons** live in `docs/DECISIONS.md` (ADR-xxx).
-- **Ownership reviews** (RRF, tenant SQL, job queue, metrics) are recorded by you in
-  `docs/DECISIONS.md`; the sections here are what to review.
+- **Ownership reviews** (RRF, tenant SQL, job queue, metrics) are recorded in
+  `docs/DECISIONS.md`; the sections here are what I review.
 
 ## Contents
 - [M1: Foundation](#m1-foundation): repo, schema, tenant isolation, auth
@@ -786,7 +786,7 @@ embedder, the chat model, candidates, k, the threshold. `QueryNodes` methods:
 - `keyword_search` / `semantic_search`: each opens its **own** DB session (`with
   self.deps.sessions() as db`), because a SQLAlchemy session must never be shared between
   threads. They call the same M3 SQL (`keyword.search`, `semantic.search`), so the tenant
-  predicate is the one you already reviewed. Timings: `keyword_ms`, `embed_ms`, `semantic_ms`.
+  predicate is the one already reviewed in M3. Timings: `keyword_ms`, `embed_ms`, `semantic_ms`.
 - `merge`: M3's `rank_results()` (one method's list, or RRF for hybrid) → `context`.
 - `evidence_check`: `check_evidence()` → `evidence`.
 - `abstain`: empty answer, no citations, reason = the evidence reason.
@@ -1124,7 +1124,7 @@ off-topic questions in each. Run it against any database with `POSTGRES_DB=...`.
   JSON with every `<` escaped, rendered with `textContent` only (links only for `http(s)` URLs),
   and a strict Content-Security-Policy blocks all network requests. Grades autosave in the
   browser; **Download graded CSV** writes the sheet's exact columns.
-- `grade_report(run, sheet)`: joins your graded CSV with the key and counts grades (including
+- `grade_report(run, sheet)`: joins the graded CSV with the key and counts grades (including
   locked `error` rows) per condition and dataset; refuses to run while any row is ungraded.
 
 ### `backend/ingestion/registration.py` (fix)

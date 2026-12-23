@@ -2,8 +2,10 @@
 // it to FastAPI). The token is sent as a bearer header; the organization is never sent: the
 // backend derives it from the token alone.
 
+import { wait } from "./format";
 import type {
   Benchmark,
+  DemoInfo,
   DocumentDetail,
   DocumentList,
   Job,
@@ -46,7 +48,7 @@ function describe(status: number, detail: string | null, retryAfter: number | nu
     case 429:
       return retryAfter === null
         ? "Usage limit reached. Please try again later."
-        : `Usage limit reached. Try again in ${retryAfter} s.`;
+        : `Usage limit reached. Try again in ${wait(retryAfter)}.`;
     case 503:
       return detail === "answer generation is not configured"
         ? "Answer generation isn't configured on this server (no Gemini key). Retrieval still works."
@@ -106,11 +108,19 @@ export function browserUrl(url: string): string {
   return url.startsWith("/") ? `${API_BASE}${url}` : url; // local signed links are API paths
 }
 
+const ANONYMOUS: Client = { token: null, onUnauthorized: () => {} };
+
 export const api = {
   login: (email: string, password: string) =>
-    request<LoginResponse>({ token: null, onUnauthorized: () => {} }, "/auth/login", {
+    request<LoginResponse>(ANONYMOUS, "/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
+    }),
+  demoInfo: () => request<DemoInfo>(ANONYMOUS, "/auth/demo"),
+  demoLogin: (workspace: string) =>
+    request<LoginResponse>(ANONYMOUS, "/auth/demo", {
+      method: "POST",
+      body: JSON.stringify({ workspace }),
     }),
   workspace: (c: Client) => request<Workspace>(c, "/workspace"),
   benchmark: (c: Client) => request<Benchmark>(c, "/benchmark"),

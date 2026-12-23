@@ -67,6 +67,19 @@ SSH rule to the new /32.
 | Memory after start | api 202, worker 135, db 68, caddy 16 MiB; host 974 MiB available, swap unused |
 | Real answers (IBM member, in the browser) | `GOOGLE_API_KEY` set, api recreated; answers working in the browser; api log: 5 × `POST /search` 200 in the last 30 min |
 
+## Public demo access (23 Dec 2026, ADR-025): built and tested locally, not deployed
+
+| Check | Result |
+|---|---|
+| Backend tests, ruff, mypy | 289 passed, 1 deselected (`cloud`); clean |
+| Frontend tests, lint, build | 21 passed; clean |
+| Production compose file, separate project, real Caddy | `GET /auth/demo` lists both workspaces; unknown workspace 404 |
+| 13 login requests in a minute from one machine, 12 with different faked `X-Forwarded-For` values | first 10 processed, last 3 → 429; all counted under one real address |
+| A second machine in the same minute | 200 |
+
+**To check when deploying:** that Caddy sees visitors' real addresses on EC2, not Docker's gateway
+address. Otherwise all visitors would share one limit.
+
 ## 8.4: live checks
 
 Not done yet.

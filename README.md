@@ -4,10 +4,11 @@ Multi-tenant enterprise knowledge retrieval (RAG) MVP: hybrid keyword + semantic
 citations over public IBM and Wix documentation, built with FastAPI, PostgreSQL + pgvector,
 LangChain and LangGraph.
 
-> **Status: Milestone 7 (frontend).** Everything through M6 (tenant-safe auth and data,
+> **Status: Milestone 8 (release), live at https://atlas-demo.duckdns.org.** Everything through M6 (tenant-safe auth and data,
 > uploads, indexing, keyword/semantic/hybrid retrieval, cited answers or abstentions via Gemini,
 > quotas, an access matrix for every route, the full corpus and a reproducible benchmark), plus a
-> web UI: search with citations, documents, and a retrieval playground. Not deployed yet (M8).
+> web UI: search with citations, documents, and a retrieval playground. The final live checks
+> (M8.4) are still open.
 > See `docs/IMPLEMENTATION_PLAN.md` and `docs/milestones/`.
 
 ## Quick start (local)
@@ -45,6 +46,12 @@ Demo accounts: `admin@ibm-demo.atlas.local`, `member@ibm-demo.atlas.local`,
 `admin@wix-demo.atlas.local`, `member@wix-demo.atlas.local`. Passwords are the
 `SEED_*_PASSWORD` values in your `.env`.
 
+**Public demo access (ADR-025):** with `DEMO_LOGIN_ENABLED=true` (set in
+`infra/compose.prod.yaml`, off locally) the login page lets anyone enter a demo workspace as its
+read-only member, without a password. Visitors share that account, so their limits are counted
+per IP address: 10 searches a day and 30 retrievals a minute. The IP is stored only as a
+short-lived counter key, for about two days.
+
 ## Index the demo data
 
 ```bash
@@ -75,13 +82,14 @@ section, an excerpt, its rank in each list, and measured per-stage timings.
 
 | Route | Who | Notes |
 |---|---|---|
-| `POST /auth/login` | anyone | returns a short-lived bearer token |
+| `POST /auth/login` | anyone | returns a short-lived bearer token; 10 logins per IP per minute |
+| `GET /auth/demo`, `POST /auth/demo` | anyone | list / enter the public demo workspaces, if enabled |
 | `GET /documents`, `GET /documents/{id}` | members | own workspace only |
 | `POST /documents`, `DELETE /documents/{id}` | admins | PDF/TXT/MD/HTML, 10 MB |
 | `GET /documents/{id}/source` | members | a 5-minute signed link to the stored original |
 | `GET /jobs/{id}` | members | ingestion status |
-| `POST /retrieve` | members | ranked passages, no LLM; 30 per user per minute |
-| `POST /search` | members | cited answer or abstention; 30 per user and 300 in total per day |
+| `POST /retrieve` | members | ranked passages, no LLM; 30 per user (demo: per IP) per minute |
+| `POST /search` | members | cited answer or abstention; 30 per user (demo: 10 per IP) and 300 in total per day |
 | `GET /workspace` | members | name, document counts, dataset snapshot, upload limits |
 | `GET /benchmark` | members | this workspace's latest M6 test-split results, or "not measured" |
 

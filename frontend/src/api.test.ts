@@ -19,6 +19,12 @@ describe("api client", () => {
     expect(error.message).toBe("Usage limit reached. Try again in 42 s.");
   });
 
+  it("shows a long wait in hours, not seconds", async () => {
+    mockApi({ "POST /search": { status: 429, headers: { "Retry-After": "16201" } } });
+    const error = await api.search({ token: "t", onUnauthorized: vi.fn() }, "q").catch((e) => e);
+    expect(error.message).toBe("Usage limit reached. Try again in 5 h.");
+  });
+
   it("signs the user out when the token is rejected", async () => {
     mockApi({ "GET /workspace": { status: 401 } });
     const onUnauthorized = vi.fn();

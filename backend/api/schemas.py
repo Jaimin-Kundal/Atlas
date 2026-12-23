@@ -34,6 +34,15 @@ class LoginResponse(BaseModel):
     user: UserOut
 
 
+class DemoLoginRequest(BaseModel):
+    workspace: str = Field(min_length=1, max_length=100)
+
+
+class DemoInfo(BaseModel):
+    workspaces: list[OrganizationOut] = Field(description="Empty when demo access is off")
+    searches_per_day: int = Field(description="POST /search limit per IP address")
+
+
 class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

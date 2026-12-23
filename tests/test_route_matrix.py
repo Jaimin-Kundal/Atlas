@@ -78,6 +78,13 @@ ROUTES: dict[tuple[str, str], RouteSpec] = {
         Call(lambda t, o: {"url": "/auth/login", "json": {"email": "x@y.z", "password": "x"}}),
         ok=401,  # wrong credentials on purpose: login is public but never leaks
     ),
+    ("GET", "/auth/demo"): RouteSpec("public", False, Call(lambda t, o: {"url": "/auth/demo"})),
+    ("POST", "/auth/demo"): RouteSpec(
+        "public",
+        False,
+        Call(lambda t, o: {"url": "/auth/demo", "json": {"workspace": "not-a-demo"}}),
+        ok=404,  # its own access rules are in test_demo_access.py
+    ),
     ("GET", "/documents"): RouteSpec("member", False, Call(lambda t, o: {"url": "/documents"})),
     ("POST", "/documents"): RouteSpec(
         "admin", False, Call(lambda t, o: {"url": "/documents", **_upload(t, o)}), ok=202

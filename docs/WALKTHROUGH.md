@@ -19,6 +19,8 @@ the code changes; when they disagree, the code wins and this file gets fixed.
   signed source links, delete, limits
 - [M6: Full corpus and benchmark](#m6-full-corpus-and-benchmark): metrics, gold coverage,
   reproduction, threshold re-check
+- [M7: Frontend](#m7-frontend): web UI, workspace and benchmark endpoints, Caddy
+- [M8: Release](#m8-release): public demo access
 
 ---
 
@@ -1232,3 +1234,27 @@ What changed: two read-only endpoints, a React app in `frontend/`, and Caddy in 
 `handle_path /api/*` strips the prefix and proxies to `api:8000`. Every other path serves
 `frontend/dist`, falling back to `index.html`, with a strict CSP and anti-framing headers. HTTPS is
 turned off locally (`auto_https off`). M8 swaps `:80` for the domain.
+
+## M8: Release
+
+### Public demo access (ADR-025)
+
+1. `pages/Login.tsx` calls `GET /auth/demo` when it opens. If the list isn't empty it shows one
+   button per workspace and the daily search limit, both from the response. If the call fails or
+   the list is empty, only the normal form is shown.
+2. A button sends `POST /auth/demo {workspace}` (`backend/api/auth.py`, `demo_login`). The
+   workspace must be in `settings.demo_workspaces`; the query then takes that organization's user
+   with `role = 'member'`. The reply is the same as for a password login, so nothing after this
+   point knows about demos except the quotas.
+3. `backend/api/quotas.py`:
+   - `client_ip` returns the caller's address (IPv6: its /64). Caddy sets it, uvicorn reads it.
+   - `login_quota` runs before the password check on both login routes, key `login:ip:<ip>`.
+   - `search_quota` and `retrieve_quota` use `search:ip:<ip>` and `retrieve:ip:<ip>` instead of
+     the user ID when demo access is on and the caller isn't an admin. The key has no workspace in
+     it, so switching workspace doesn't reset it.
+4. `api.ts` shows long waits as minutes or hours (`wait` in `format.ts`).
+
+Cost per request: one more counter statement on login, none on search or retrieve. No migration:
+the counters use the existing `usage_counters` table.
+
+Tests: `tests/test_demo_access.py`, plus both routes in `tests/test_route_matrix.py`.

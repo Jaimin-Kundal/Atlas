@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     search_quota_per_user_per_day: int = Field(default=30, ge=1)
     search_quota_global_per_day: int = Field(default=300, ge=1)  # protects the Gemini quota
     retrieve_quota_per_user_per_minute: int = Field(default=30, ge=1)
+    login_quota_per_ip_per_minute: int = Field(default=10, ge=1)  # password and demo logins
+
+    # Public demo access (ADR-025): anyone may enter these workspaces as the read-only member,
+    # without a password. Members then share one account, so their quotas are counted per IP.
+    demo_login_enabled: bool = False
+    demo_workspaces: tuple[str, ...] = ("ibm-demo", "wix-demo")
+    demo_search_quota_per_ip_per_day: int = Field(default=10, ge=1)
 
     # Request limits and timeouts (M5).
     max_json_body_bytes: int = Field(default=64 * 1024, ge=1024)  # every non-upload request

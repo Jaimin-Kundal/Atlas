@@ -14,6 +14,13 @@ export function bytes(value: number): string {
   return mib >= 1 ? `${Number(mib.toFixed(1))} MB` : `${Math.round(value / 1024)} KB`;
 }
 
+/** A wait in seconds, rounded up to the largest sensible unit: "42 s", "5 min", "7 h". */
+export function wait(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.ceil(seconds / 60)} min`;
+  return `${Math.ceil(seconds / 3600)} h`;
+}
+
 export function date(iso: string | null | undefined): string {
   if (!iso) return "unknown";
   const d = new Date(iso);

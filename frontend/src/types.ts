@@ -15,6 +15,11 @@ export interface LoginResponse {
   user: User;
 }
 
+export interface DemoInfo {
+  workspaces: { slug: string; name: string }[]; // empty when demo access is off
+  searches_per_day: number;
+}
+
 export interface Corpus {
   dataset: string;
   revision: string | null;

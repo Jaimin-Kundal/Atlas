@@ -53,6 +53,35 @@ describe("App", () => {
     expect(localStorage.length).toBe(0);
   });
 
+  it("lets a visitor into a demo workspace without a password", async () => {
+    const calls = mockApi({
+      "GET /auth/demo": {
+        body: { workspaces: [{ slug: "wix-demo", name: "Wix help center" }], searches_per_day: 7 },
+      },
+      "POST /auth/demo": {
+        body: {
+          access_token: "demo-tok",
+          expires_in: 3600,
+          user: { email: "member@wix-demo.atlas.local", role: "member", organization: { slug: "wix-demo", name: "Wix help center" } },
+        },
+      },
+      "GET /workspace": { body: workspace },
+    });
+    render(<App />);
+    const button = await screen.findByRole("button", { name: "Wix help center" });
+    expect(screen.getByText(/up to 7 searches a day/)).toBeInTheDocument(); // the server's limit
+    await userEvent.click(button);
+    expect(await screen.findByLabelText("Active workspace")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ workspace: "wix-demo" });
+  });
+
+  it("offers no demo when the server has it off", async () => {
+    mockApi({ "GET /auth/demo": { body: { workspaces: [], searches_per_day: 10 } } });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByText("Try the demo")).not.toBeInTheDocument();
+  });
+
   it("shows a plain message for wrong credentials", async () => {
     mockApi({ "POST /auth/login": { status: 401, body: { detail: "Invalid credentials" } } });
     render(<App />);

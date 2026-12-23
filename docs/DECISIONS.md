@@ -312,3 +312,24 @@ have reviewed them.
 - **Cost:** ≈ $21.5/month of credit in Mumbai (third-party price lists, not a verified quote), so
   the $100 lasts ≈ 4.6 months. The real rate is read from Billing in M8.4.
 - The Dockerfile still supports arm64; only the shipped image is x86_64.
+
+## ADR-025: Public demo access without a password, limited per IP (extends ADR-020, M8)
+- **Decision (23 Dec 2026):** `POST /auth/demo {workspace}` signs a visitor in as the read-only
+  member of a demo workspace. Off by default (`DEMO_LOGIN_ENABLED`); on in
+  `infra/compose.prod.yaml`.
+- **Why:** the live demo asked for a password nobody had. Removing login would remove the tenant
+  isolation the project shows. Publishing the member password would let one visitor use up the
+  shared account's daily searches for everyone.
+- **Tenant rule still holds:** the request picks from a configured list of public workspaces, as
+  an email does in a normal login. After that the tenant comes only from the token and the user's
+  row. The role is always member. Disabled, private and unknown workspaces all answer the same 404.
+- **Limits:** with demo access on, every member's quota is counted per IP: `/search` 10 a day
+  across both workspaces, `/retrieve` 30 a minute. Admins keep per-user quotas; the global 300
+  searches a day still caps Gemini. Both login routes: 10 per IP per minute (before this, password
+  login had no limit).
+- **Client IP:** Caddy overwrites `X-Forwarded-For` and the api port is not published, so uvicorn
+  may trust the header (`FORWARDED_ALLOW_IPS=*`, production compose file only). IPv6 callers are
+  counted per /64.
+- **Trade-offs:** people behind one office or campus address share a limit; someone with many
+  addresses can use up the day's 300 searches. IP addresses are stored in `usage_counters` until
+  the cleanup after two days.

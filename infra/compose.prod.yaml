@@ -67,6 +67,13 @@ services:
   api:
     <<: *backend
     command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      # Public demo access with per-IP limits (ADR-025). The api port is not published, so every
+      # request comes through Caddy, which overwrites X-Forwarded-For with the real client address.
+      DEMO_LOGIN_ENABLED: "true"
+      FORWARDED_ALLOW_IPS: "*"
     depends_on:
       migrate:
         condition: service_completed_successfully

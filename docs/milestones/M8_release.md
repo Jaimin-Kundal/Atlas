@@ -1,6 +1,6 @@
 # Milestone 8: AWS release on the Free plan
 
-**Status:** branch `m8-release`, not committed yet. 8.0–8.3 done (live at https://atlas-demo.duckdns.org); 8.4 open.
+**Status:** merged to `main`. 8.0–8.3 and public demo access done (live at https://atlas-demo.duckdns.org); 8.4 open.
 Cost: ≈ $21.5/month of credit (ADR-024); the $100 credit expires 17 Jun 2027.
 
 ## Step 0: local rehearsal of the production stack (20 Dec 2026, laptop x86_64, 12 CPUs)
@@ -67,7 +67,9 @@ SSH rule to the new /32.
 | Memory after start | api 202, worker 135, db 68, caddy 16 MiB; host 974 MiB available, swap unused |
 | Real answers (IBM member, in the browser) | `GOOGLE_API_KEY` set, api recreated; answers working in the browser; api log: 5 × `POST /search` 200 in the last 30 min |
 
-## Public demo access (23 Dec 2026, ADR-025): built and tested locally, not deployed
+## Public demo access (23 Dec 2026, ADR-025)
+
+Local checks:
 
 | Check | Result |
 |---|---|
@@ -77,8 +79,23 @@ SSH rule to the new /32.
 | 13 login requests in a minute from one machine, 12 with different faked `X-Forwarded-For` values | first 10 processed, last 3 → 429; all counted under one real address |
 | A second machine in the same minute | 200 |
 
-**To check when deploying:** that Caddy sees visitors' real addresses on EC2, not Docker's gateway
-address. Otherwise all visitors would share one limit.
+Deployed the same day (commit `71be310`). Only the image files the server lacked were sent
+(≈ 77 KB); the loaded image has the same ID as the one built, `5d37f6dd571f`. The previous version
+stays on the server as `atlas-backend:prod-prev` and `~/atlas/data/deploy/prev/`.
+
+Live checks from the public URL (no Gemini calls):
+
+| Check | Result |
+|---|---|
+| Demo login, both workspaces | 200, role member; 1,144 and 500 documents |
+| Hybrid `/retrieve`, source link | 200 with 5 results; 200 |
+| Other workspace's document, both directions | 404 |
+| Visitor delete / no token / unknown workspace | 403 / 401 / 404 |
+| 12 logins in a minute with faked `X-Forwarded-For` | 10 × 200, then 429 with `Retry-After` |
+| Counter key | the laptop's real public address, not Docker's gateway |
+| Containers | all healthy, 0 restarts, no OOM; api 407 of 704 MiB |
+
+Not checked live: an AI search as a demo visitor (it would call Gemini).
 
 ## 8.4: live checks
 
